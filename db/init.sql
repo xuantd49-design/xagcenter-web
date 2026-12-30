@@ -142,7 +142,7 @@ CREATE INDEX "visit_created_idx" ON "visits" USING btree ("created_at");
 -- ============ SEED (dữ liệu khởi tạo) ============
 -- Gói thuê bao
 INSERT INTO plans (id, code, name_vi, name_en, price, days, "order") VALUES
- (gen_random_uuid()::text,'trial','Dùng thử','Free trial',0,14,0),
+ (gen_random_uuid()::text,'trial','Dùng thử','Free trial',0,7,0),
  (gen_random_uuid()::text,'monthly','Thuê bao Tháng','Monthly',199000,30,1),
  (gen_random_uuid()::text,'yearly','Thuê bao Năm','Yearly',1990000,365,2)
 ON CONFLICT (code) DO NOTHING;

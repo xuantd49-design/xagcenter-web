@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 async function main() {
   // Plans
   const planRows = [
-    { code: "trial", nameVi: "Dùng thử", nameEn: "Free trial", price: 0, days: 14, order: 0 },
+    { code: "trial", nameVi: "Dùng thử", nameEn: "Free trial", price: 0, days: 7, order: 0 },
     { code: "monthly", nameVi: "Thuê bao Tháng", nameEn: "Monthly", price: 199000, days: 30, order: 1 },
     { code: "yearly", nameVi: "Thuê bao Năm", nameEn: "Yearly", price: 1990000, days: 365, order: 2 },
   ];

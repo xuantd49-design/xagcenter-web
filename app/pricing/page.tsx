@@ -3,16 +3,23 @@ import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { plans } from "@/db/schema";
 import OrderButton from "@/components/OrderButton";
+import { TRIAL_DAYS, featureMode } from "@/lib/features";
+
+export const dynamic = "force-dynamic";
 
 function vnd(n: number) {
   return n === 0 ? "Miễn phí" : new Intl.NumberFormat("vi-VN").format(n) + "đ";
 }
-const PERIOD: Record<string, string> = { trial: "14 ngày", monthly: "/ tháng", yearly: "/ năm" };
-const PERKS: Record<string, string[]> = {
-  trial: ["Đầy đủ tính năng", "Thư viện cửa mẫu", "Không cần thẻ"],
-  monthly: ["Toàn bộ tính năng", "Cập nhật liên tục", "Hỗ trợ ưu tiên", "1 máy / tài khoản"],
-  yearly: ["Tiết kiệm 2 tháng", "Toàn bộ tính năng", "Hỗ trợ ưu tiên", "1 máy / tài khoản"],
-};
+const PERIOD: Record<string, string> = { trial: `${TRIAL_DAYS} ngày`, monthly: "/ tháng", yearly: "/ năm" };
+const BASIC = ["Thư viện cửa mẫu", "Ghi kích thước, khung bản vẽ, lấy lỗ mở"];
+function perks(code: string): string[] {
+  const mode = featureMode();
+  const paid = mode === "admin" ? BASIC : ["Toàn bộ tính năng"];
+  if (code === "trial") return [`Dùng trong ${TRIAL_DAYS} ngày`, ...(mode === "all" ? ["Toàn bộ tính năng"] : BASIC), "Không cần thẻ"];
+  if (code === "monthly") return [...paid, "Cập nhật liên tục", "Hỗ trợ ưu tiên", "1 máy / tài khoản"];
+  if (code === "yearly") return ["Tiết kiệm 2 tháng", ...paid, "Hỗ trợ ưu tiên", "1 máy / tài khoản"];
+  return [];
+}
 
 export default async function Pricing() {
   const all = await db.select().from(plans).orderBy(asc(plans.order));
@@ -33,6 +40,12 @@ export default async function Pricing() {
           <p className="mt-3 text-mut text-lg">Thanh toán qua chuyển khoản, kích hoạt trong ngày. Huỷ bất cứ lúc nào.</p>
         </div>
 
+        {featureMode() === "admin" && (
+          <p className="text-center text-sm text-mut border border-line rounded-xl bg-card px-4 py-3 mb-8">
+            Hiện plugin mở phần thư viện cửa. Đánh số, danh mục, xuất PDF, bảng thống kê và rải vít đang tạm khoá.
+          </p>
+        )}
+
         <div className="grid md:grid-cols-3 gap-5">
           {all.map((p) => {
             const hot = p.code === "monthly";
@@ -45,7 +58,7 @@ export default async function Pricing() {
                   {p.price > 0 && <span className="text-mut text-sm mb-1.5">{PERIOD[p.code] ?? ""}</span>}
                 </div>
                 <ul className="mt-6 space-y-2.5 text-sm">
-                  {(PERKS[p.code] ?? []).map((x) => (
+                  {perks(p.code).map((x) => (
                     <li key={x} className="flex items-center gap-2 text-mut">
                       <span className="text-sky">✓</span>{x}
                     </li>

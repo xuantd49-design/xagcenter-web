@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { licenses, users } from "@/db/schema";
+import { hasFullFeatures } from "@/lib/subscription";
 
 /**
  * Plugin calls this at launch.
  * Body: { key: string, machineId: string }
- * Returns: { valid: boolean, reason?, expiresAt?, name? }
+ * Returns: { valid: boolean, full?, reason?, expiresAt?, name? }  (full = mọi chức năng; false = chỉ nhóm thư viện cửa)
  */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -37,9 +38,10 @@ export async function POST(req: Request) {
 
   if (lic.status !== "ACTIVE") await db.update(licenses).set({ status: "ACTIVE" }).where(eq(licenses.id, lic.id));
 
-  const u = (await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, lic.userId)).limit(1))[0];
+  const u = (await db.select({ name: users.name, email: users.email, role: users.role }).from(users).where(eq(users.id, lic.userId)).limit(1))[0];
   return NextResponse.json({
     valid: true,
+    full: u ? await hasFullFeatures({ id: lic.userId, role: u.role }) : false,
     expiresAt: lic.expiresAt,
     daysLeft: Math.max(0, Math.ceil((lic.expiresAt.getTime() - now.getTime()) / 864e5)),
     name: u?.name ?? u?.email ?? null,

@@ -1,5 +1,6 @@
 "use client";
 
+import { TRIAL_DAYS } from "@/lib/features";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -61,7 +62,7 @@ export default function AuthForm({
         <div className="bg-card border border-line rounded-2xl p-7 ring1">
           <h1 className="text-2xl font-extrabold mb-1">{isReg ? "Tạo tài khoản" : "Đăng nhập"}</h1>
           <p className="text-mut text-sm mb-6">
-            {isReg ? "Dùng thử XAGCenter miễn phí 14 ngày." : "Chào mừng trở lại."}
+            {isReg ? `Dùng thử XAGCenter miễn phí ${TRIAL_DAYS} ngày.` : "Chào mừng trở lại."}
           </p>
           <form onSubmit={onSubmit} className="space-y-4">
             {fields.map((f) => (
