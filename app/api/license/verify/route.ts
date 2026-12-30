@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { licenses, users } from "@/db/schema";
+
+/**
+ * Plugin calls this at launch.
+ * Body: { key: string, machineId: string }
+ * Returns: { valid: boolean, reason?, expiresAt?, name? }
+ */
+export async function POST(req: Request) {
+  const body = await req.json().catch(() => null);
+  const key: string = (body?.key ?? "").toString().trim().toUpperCase();
+  const machineId: string = (body?.machineId ?? "").toString().trim();
+  if (!key) return NextResponse.json({ valid: false, reason: "missing_key" }, { status: 400 });
+
+  const lic = (await db.select().from(licenses).where(eq(licenses.key, key)).limit(1))[0];
+  if (!lic) return NextResponse.json({ valid: false, reason: "not_found" }, { status: 404 });
+
+  // always record the check
+  await db.update(licenses).set({ lastCheck: new Date(), checks: sql`${licenses.checks} + 1` }).where(eq(licenses.id, lic.id));
+
+  if (lic.status === "REVOKED") return NextResponse.json({ valid: false, reason: "revoked" });
+
+  const now = new Date();
+  if (!lic.expiresAt || lic.expiresAt < now) {
+    if (lic.status !== "EXPIRED") await db.update(licenses).set({ status: "EXPIRED" }).where(eq(licenses.id, lic.id));
+    return NextResponse.json({ valid: false, reason: "expired", expiresAt: lic.expiresAt });
+  }
+
+  // machine binding: bind on first use, reject if different machine
+  if (!lic.machineId) {
+    if (machineId) await db.update(licenses).set({ machineId }).where(eq(licenses.id, lic.id));
+  } else if (machineId && lic.machineId !== machineId) {
+    return NextResponse.json({ valid: false, reason: "machine_mismatch" });
+  }
+
+  if (lic.status !== "ACTIVE") await db.update(licenses).set({ status: "ACTIVE" }).where(eq(licenses.id, lic.id));
+
+  const u = (await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, lic.userId)).limit(1))[0];
+  return NextResponse.json({
+    valid: true,
+    expiresAt: lic.expiresAt,
+    daysLeft: Math.max(0, Math.ceil((lic.expiresAt.getTime() - now.getTime()) / 864e5)),
+    name: u?.name ?? u?.email ?? null,
+  });
+}

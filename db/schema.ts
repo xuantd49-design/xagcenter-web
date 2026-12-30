@@ -1,0 +1,129 @@
+import {
+  pgTable, text, integer, boolean, timestamp, pgEnum, index, uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { createId } from "./id";
+
+export const roleEnum = pgEnum("role", ["USER", "ADMIN"]);
+export const subStatusEnum = pgEnum("sub_status", ["PENDING", "ACTIVE", "EXPIRED", "CANCELLED"]);
+export const licenseStatusEnum = pgEnum("license_status", ["INACTIVE", "ACTIVE", "EXPIRED", "REVOKED"]);
+export const paymentStatusEnum = pgEnum("payment_status", ["PENDING", "APPROVED", "REJECTED"]);
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  passwordHash: text("password_hash").notNull(),
+  role: roleEnum("role").notNull().default("USER"),
+  emailVerified: timestamp("email_verified", { withTimezone: true }),
+  verifyToken: text("verify_token"),
+  resetToken: text("reset_token"),
+  resetExpires: timestamp("reset_expires", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ userIdx: index("sessions_user_idx").on(t.userId) }));
+
+export const plans = pgTable("plans", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  code: text("code").notNull().unique(), // trial | monthly | yearly
+  nameVi: text("name_vi").notNull(),
+  nameEn: text("name_en").notNull(),
+  price: integer("price").notNull().default(0), // VND
+  days: integer("days").notNull().default(30),
+  active: boolean("active").notNull().default(true),
+  order: integer("order").notNull().default(0),
+});
+
+export const subscriptions = pgTable("subscriptions", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  planId: text("plan_id").notNull().references(() => plans.id),
+  status: subStatusEnum("status").notNull().default("PENDING"),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ userIdx: index("subs_user_idx").on(t.userId) }));
+
+export const licenses = pgTable("licenses", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  key: text("key").notNull().unique(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  machineId: text("machine_id"),
+  status: licenseStatusEnum("status").notNull().default("INACTIVE"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  lastCheck: timestamp("last_check", { withTimezone: true }),
+  checks: integer("checks").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ userIdx: index("lic_user_idx").on(t.userId) }));
+
+export const payments = pgTable("payments", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  planId: text("plan_id").notNull().references(() => plans.id),
+  subscriptionId: text("subscription_id").references(() => subscriptions.id),
+  amount: integer("amount").notNull(),
+  ref: text("ref").notNull().unique(), // bank transfer reference
+  method: text("method").notNull().default("bank_transfer"),
+  status: paymentStatusEnum("status").notNull().default("PENDING"),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+}, (t) => ({
+  userIdx: index("pay_user_idx").on(t.userId),
+  statusIdx: index("pay_status_idx").on(t.status),
+}));
+
+export const releases = pgTable("releases", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  version: text("version").notNull().unique(),
+  notesVi: text("notes_vi"),
+  notesEn: text("notes_en"),
+  fileUrl: text("file_url").notNull(),
+  fileSize: integer("file_size"),
+  isLatest: boolean("is_latest").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const downloads = pgTable("downloads", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+  releaseId: text("release_id").notNull().references(() => releases.id, { onDelete: "cascade" }),
+  ip: text("ip"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  relIdx: index("dl_release_idx").on(t.releaseId),
+  createdIdx: index("dl_created_idx").on(t.createdAt),
+}));
+
+export const visits = pgTable("visits", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  path: text("path").notNull(),
+  ip: text("ip"),
+  referer: text("referer"),
+  country: text("country"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ createdIdx: index("visit_created_idx").on(t.createdAt) }));
+
+export const brands = pgTable("brands", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  name: text("name").notNull(),
+  system: text("system"),
+  catalogUrl: text("catalog_url"),
+  phone: text("phone"),
+  address: text("address"),
+  email: text("email"),
+  order: integer("order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
