@@ -106,7 +106,7 @@ export default async function Dashboard() {
               </a>
             )}
           </div>
-          <p className="text-mut text-xs mt-4">Yêu cầu AutoCAD 2021 trở lên. Sau khi cài, plugin tự nạp mỗi khi mở AutoCAD.</p>
+          <p className="text-mut text-xs mt-4">Cần AutoCAD 2021 đến 2024 bản đầy đủ, không chạy trên AutoCAD LT. Khi cài cần có mạng để tải thư viện cửa (khoảng 30 MB). Nếu Windows hiện cảnh báo SmartScreen, bấm “Thông tin thêm” rồi “Vẫn chạy”.</p>
         </section>
       </main>
     </div>

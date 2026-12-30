@@ -2,6 +2,7 @@ import { desc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { releases, downloads } from "@/db/schema";
 import { dateVN } from "@/lib/format";
+import { PublishForm, MakeLatest } from "@/components/ReleaseActions";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +14,8 @@ export default async function AdminReleases() {
     <div>
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-2xl font-extrabold">Phiên bản plugin ({rows.length})</h1>
-        <span className="text-xs text-mut border border-line rounded-lg px-3 py-2">Tải lên bản mới — hoàn thiện ở bước sau</span>
       </div>
+      <PublishForm />
       <div className="bg-card border border-line rounded-2xl overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="text-mut text-left border-b border-line">{["Phiên bản","Phát hành","Lượt tải","Ghi chú","Mới nhất"].map(h=><th key={h} className="font-medium py-3 px-4">{h}</th>)}</tr></thead>
@@ -24,7 +25,7 @@ export default async function AdminReleases() {
               <td className="py-3 px-4 text-mut">{dateVN(r.createdAt)}</td>
               <td className="py-3 px-4 font-semibold">{map.get(r.id) ?? 0}</td>
               <td className="py-3 px-4 text-mut">{r.notesVi || "—"}</td>
-              <td className="py-3 px-4">{r.isLatest ? <span className="text-ok">● Đang phát hành</span> : <span className="text-mut">—</span>}</td>
+              <td className="py-3 px-4">{r.isLatest ? <span className="text-ok">● Đang phát hành</span> : <MakeLatest id={r.id} />}</td>
             </tr>))}</tbody>
         </table>
       </div>
