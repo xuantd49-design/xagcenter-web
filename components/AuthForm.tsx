@@ -1,6 +1,5 @@
 "use client";
 
-import { TRIAL_DAYS } from "@/lib/features";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -9,8 +8,10 @@ type Field = { name: string; label: string; type: string; placeholder?: string }
 
 export default function AuthForm({
   mode,
+  trialDays,
 }: {
   mode: "register" | "login";
+  trialDays?: number;
 }) {
   const router = useRouter();
   const [err, setErr] = useState("");
@@ -64,7 +65,7 @@ export default function AuthForm({
         <div className="bg-card border border-line rounded-2xl p-7 ring1">
           <h1 className="text-2xl font-extrabold mb-1">{isReg ? "Tạo tài khoản" : "Đăng nhập"}</h1>
           <p className="text-mut text-sm mb-6">
-            {isReg ? `Dùng thử XAGCenter miễn phí ${TRIAL_DAYS} ngày.` : "Chào mừng trở lại."}
+            {isReg ? (trialDays ? `Dùng thử XAGCenter miễn phí ${trialDays} ngày.` : "Tạo tài khoản để mua gói và tải plugin.") : "Chào mừng trở lại."}
           </p>
           <form onSubmit={onSubmit} className="space-y-4">
             {fields.map((f) => (

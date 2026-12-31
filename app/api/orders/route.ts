@@ -18,12 +18,12 @@ export async function POST(req: Request) {
 
   // đơn cùng gói, cùng giá còn chưa trả tiền thì dùng lại, không đẻ thêm đơn
   const open = (await db.select({ ref: payments.ref }).from(payments)
-    .where(and(eq(payments.userId, user.id), eq(payments.planId, plan.id), eq(payments.amount, plan.price), eq(payments.status, "PENDING")))
+    .where(and(eq(payments.userId, user.id), eq(payments.planId, plan.id), eq(payments.amount, plan.price), eq(payments.orderDays, plan.days), eq(payments.orderDevices, plan.maxDevices), eq(payments.status, "PENDING")))
     .orderBy(desc(payments.createdAt)).limit(1))[0];
   if (open) return NextResponse.json({ ok: true, ref: open.ref });
 
   for (let i = 0; i < 5; i++) {
-    const [p] = await db.insert(payments).values({ userId: user.id, planId: plan.id, amount: plan.price, ref: createPaymentRef(), status: "PENDING" })
+    const [p] = await db.insert(payments).values({ userId: user.id, planId: plan.id, amount: plan.price, orderDays: plan.days, orderDevices: plan.maxDevices, ref: createPaymentRef(), status: "PENDING" })
       .onConflictDoNothing({ target: payments.ref }).returning({ ref: payments.ref });
     if (p) return NextResponse.json({ ok: true, ref: p.ref });
   }

@@ -8,7 +8,7 @@ const field = "h-10 rounded-lg bg-panel border border-line px-3 text-sm text-whi
 
 /** Tìm kiếm + bộ lọc dùng chung. Mọi trạng thái nằm trên URL nên tải lại trang hay gửi link vẫn giữ nguyên. */
 export default function FilterBar({ placeholder, tabs, selects = [], dates }: {
-  placeholder: string; tabs?: { name: string; options: Opt[] }; selects?: { name: string; label: string; options: Opt[] }[]; dates?: boolean;
+  placeholder: string; tabs?: { name: string; options: Opt[] }; selects?: { name: string; label: string; first?: string; options: Opt[] }[]; dates?: boolean;
 }) {
   const sp = useSearchParams(), path = usePathname(), router = useRouter();
   const [pending, start] = useTransition();
@@ -41,7 +41,7 @@ export default function FilterBar({ placeholder, tabs, selects = [], dates }: {
           onChange={(e) => { const v = e.target.value; setQ(v); clearTimeout(t.current); t.current = setTimeout(() => set("q", v.trim()), 350); }} />
         {selects.map((s) => (
           <select key={s.name} aria-label={s.label} value={sp.get(s.name) ?? ""} onChange={(e) => set(s.name, e.target.value)} className={field}>
-            <option value="">{s.label}: tất cả</option>
+            <option value="">{s.first ?? `${s.label}: tất cả`}</option>
             {s.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         ))}

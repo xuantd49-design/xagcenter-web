@@ -91,8 +91,12 @@ export const PAY: Record<string, { text: string; tone: Tone }> = {
   REJECTED: { text: "Thất bại", tone: "bad" }, REFUNDED: { text: "Đã hoàn tiền", tone: "info" },
 };
 export const LIC: Record<string, { text: string; tone: Tone }> = {
-  ACTIVE: { text: "Đang hoạt động", tone: "ok" }, INACTIVE: { text: "Chưa kích hoạt", tone: "mut" }, EXPIRED: { text: "Hết hạn", tone: "warn" }, REVOKED: { text: "Đã thu hồi", tone: "bad" },
+  ACTIVE: { text: "Đang hoạt động", tone: "ok" }, INACTIVE: { text: "Chưa kích hoạt", tone: "mut" }, EXPIRED: { text: "Hết hạn", tone: "warn" }, LOCKED: { text: "Tạm khoá", tone: "bad" }, REVOKED: { text: "Đã thu hồi", tone: "bad" },
 };
 /** License quá hạn nhưng máy khách chưa gọi về thì cột status vẫn là ACTIVE; hiển thị theo ngày thật. */
 export const licState = (l: { status: string; expiresAt: Date | null }) => (l.status === "ACTIVE" && (!l.expiresAt || l.expiresAt < new Date()) ? "EXPIRED" : l.status);
 export const METHOD: Record<string, string> = { bank_transfer: "Chuyển khoản" };
+export const DEV: Record<string, { text: string; tone: Tone }> = {
+  BIND: { text: "Kích hoạt máy", tone: "ok" }, UNBIND: { text: "Gỡ máy", tone: "mut" }, MISMATCH: { text: "Bị từ chối, key đã đủ máy", tone: "bad" },
+  TRIAL_DENIED: { text: "Bị từ chối, máy đã dùng thử ở tài khoản khác", tone: "bad" },
+};

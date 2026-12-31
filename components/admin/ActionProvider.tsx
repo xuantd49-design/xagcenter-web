@@ -1,17 +1,19 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BTN } from "./ui";
 
-export type Field = { name: string; label: string; required?: boolean; multiline?: boolean; numeric?: boolean; value?: string; hint?: string };
+export type Field = { name: string; label: string; required?: boolean; multiline?: boolean; numeric?: boolean; value?: string; hint?: string; options?: [value: string, label: string][]; max?: number };
 export type Ask = {
   title: string; body?: React.ReactNode; confirm: string; danger?: boolean; fields?: Field[];
   url: string; payload: Record<string, unknown>;
 };
 type Toast = { id: number; ok: boolean; text: string };
-const Ctx = createContext<(a: Ask) => void>(() => {});
-export const useAsk = () => useContext(Ctx);
+type Ctl = { ask: (a: Ask) => void; notify: (ok: boolean, text: string) => void };
+const Ctx = createContext<Ctl>({ ask: () => {}, notify: () => {} });
+export const useAsk = () => useContext(Ctx).ask;
+export const useNotify = () => useContext(Ctx).notify;
 
 /** Hộp thoại xác nhận và thông báo dùng chung cho mọi thao tác admin. */
 export default function ActionProvider({ children }: { children: React.ReactNode }) {
@@ -24,7 +26,8 @@ export default function ActionProvider({ children }: { children: React.ReactNode
 
   const ask = useCallback((x: Ask) => { setErr(""); setA(x); }, []);
   useEffect(() => { if (a && !dlg.current?.open) dlg.current?.showModal(); }, [a]);
-  const toast = (ok: boolean, text: string) => { const id = Date.now() + Math.random(); setToasts((t) => [...t, { id, ok, text }]); setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 7000); };
+  const toast = useCallback((ok: boolean, text: string) => { const id = Date.now() + Math.random(); setToasts((t) => [...t, { id, ok, text }]); setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 7000); }, []);
+  const ctl = useMemo(() => ({ ask, notify: toast }), [ask, toast]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -41,10 +44,10 @@ export default function ActionProvider({ children }: { children: React.ReactNode
   const input = "w-full rounded-lg bg-panel border border-line px-3 py-2.5 text-sm text-white";
 
   return (
-    <Ctx.Provider value={ask}>
+    <Ctx.Provider value={ctl}>
       {children}
       <dialog ref={dlg} aria-labelledby="dlg-t" onCancel={(e) => { if (busy) e.preventDefault(); }} onClose={() => setA(null)}
-        className="w-[min(460px,calc(100vw-32px))] rounded-xl bg-card border border-line text-white p-0 backdrop:bg-black/65">
+        className="w-[min(460px,calc(100vw-32px))] rounded-xl bg-card border border-line text-white p-0 max-h-[calc(100dvh-32px)] overflow-y-auto backdrop:bg-black/65">
         {a && (
           <form onSubmit={submit} className="p-6">
             <h2 id="dlg-t" className="text-lg font-bold">{a.title}</h2>
@@ -52,8 +55,9 @@ export default function ActionProvider({ children }: { children: React.ReactNode
             {a.fields?.map((f, i) => (
               <div key={f.name} className="mt-4">
                 <label htmlFor={`f-${f.name}`} className="block text-sm mb-1.5">{f.label}{!f.required && <span className="text-mut"> (không bắt buộc)</span>}</label>
-                {f.multiline ? <textarea id={`f-${f.name}`} name={f.name} rows={3} maxLength={500} required={f.required} defaultValue={f.value} autoFocus={i === 0} className={input} />
-                  : <input id={`f-${f.name}`} name={f.name} inputMode={f.numeric ? "numeric" : undefined} maxLength={60} required={f.required} defaultValue={f.value} autoFocus={i === 0} autoComplete="off" className={input} />}
+                {f.options ? <select id={`f-${f.name}`} name={f.name} required={f.required} defaultValue={f.value ?? ""} className={input}>{!f.value && <option value="" disabled>Chọn...</option>}{f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                  : f.multiline ? <textarea id={`f-${f.name}`} name={f.name} rows={3} maxLength={f.max ?? 500} required={f.required} defaultValue={f.value} autoFocus={i === 0} className={input} />
+                  : <input id={`f-${f.name}`} name={f.name} inputMode={f.numeric ? "numeric" : undefined} maxLength={f.max ?? 120} required={f.required} defaultValue={f.value} autoFocus={i === 0} autoComplete="off" className={input} />}
                 {f.hint && <p className="text-xs text-mut mt-1">{f.hint}</p>}
               </div>
             ))}

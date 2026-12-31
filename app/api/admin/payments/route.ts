@@ -5,7 +5,7 @@ import { approvePayment, refundPayment, rejectPayment } from "@/lib/billing";
 
 const reason = z.string().trim().min(3, "Nhập lý do (ít nhất 3 ký tự).").max(500);
 const body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("approve"), id: z.string().min(1), amount: z.coerce.number().int("Số tiền không hợp lệ.").positive("Số tiền không hợp lệ."), txnCode: z.string().trim().max(60).optional(), note: z.string().trim().max(500).optional() }),
+  z.object({ action: z.literal("approve"), id: z.string().min(1), amount: z.coerce.number().int("Số tiền không hợp lệ.").positive("Số tiền không hợp lệ."), txnCode: z.string().trim().max(60).optional(), licenseId: z.string().max(60).optional(), note: z.string().trim().max(500).optional() }),
   z.object({ action: z.literal("reject"), id: z.string().min(1), reason }),
   z.object({ action: z.literal("refund"), id: z.string().min(1), reason }),
 ]);

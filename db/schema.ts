@@ -1,11 +1,11 @@
 import {
-  pgTable, text, integer, boolean, timestamp, pgEnum, index, uniqueIndex,
+  pgTable, text, integer, boolean, timestamp, pgEnum, index, uniqueIndex, primaryKey,
 } from "drizzle-orm/pg-core";
 import { createId } from "./id";
 
 export const roleEnum = pgEnum("role", ["USER", "ADMIN", "SUPER_ADMIN"]);
 export const subStatusEnum = pgEnum("sub_status", ["PENDING", "ACTIVE", "EXPIRED", "CANCELLED"]);
-export const licenseStatusEnum = pgEnum("license_status", ["INACTIVE", "ACTIVE", "EXPIRED", "REVOKED"]);
+export const licenseStatusEnum = pgEnum("license_status", ["INACTIVE", "ACTIVE", "EXPIRED", "REVOKED", "LOCKED"]);
 export const paymentStatusEnum = pgEnum("payment_status", ["PENDING", "APPROVED", "REJECTED", "AWAITING", "REFUNDED"]);
 
 export const users = pgTable("users", {
@@ -41,12 +41,15 @@ export const plans = pgTable("plans", {
   days: integer("days").notNull().default(30),
   active: boolean("active").notNull().default(true),
   order: integer("order").notNull().default(0),
+  maxDevices: integer("max_devices").notNull().default(1),
+  perks: text("perks"), // mỗi dòng một quyền lợi
 });
 
 export const subscriptions = pgTable("subscriptions", {
   id: text("id").primaryKey().$defaultFn(createId),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   planId: text("plan_id").notNull().references(() => plans.id),
+  licenseId: text("license_id"),
   status: subStatusEnum("status").notNull().default("PENDING"),
   startedAt: timestamp("started_at", { withTimezone: true }),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
@@ -57,11 +60,14 @@ export const licenses = pgTable("licenses", {
   id: text("id").primaryKey().$defaultFn(createId),
   key: text("key").notNull().unique(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  machineId: text("machine_id"),
+  machineId: text("machine_id"), // chỉ để web bản cũ đọc được nếu phải quay lui; nguồn chính là license_devices
   status: licenseStatusEnum("status").notNull().default("INACTIVE"),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
   lastCheck: timestamp("last_check", { withTimezone: true }),
   checks: integer("checks").notNull().default(0),
+  planId: text("plan_id").references(() => plans.id, { onDelete: "set null" }),
+  note: text("note"),
+  maxDevices: integer("max_devices").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({ userIdx: index("lic_user_idx").on(t.userId) }));
 
@@ -83,6 +89,8 @@ export const payments = pgTable("payments", {
   processedBy: text("processed_by").references(() => users.id, { onDelete: "set null" }),
   licenseId: text("license_id").references(() => licenses.id, { onDelete: "set null" }),
   grantedDays: integer("granted_days"),
+  orderDays: integer("order_days"), // thời hạn và số máy tại lúc đặt
+  orderDevices: integer("order_devices"),
 }, (t) => ({
   userIdx: index("pay_user_idx").on(t.userId),
   statusIdx: index("pay_status_idx").on(t.status),
@@ -96,6 +104,7 @@ export const releases = pgTable("releases", {
   fileUrl: text("file_url").notNull(),
   fileSize: integer("file_size"),
   isLatest: boolean("is_latest").notNull().default(false),
+  withdrawn: boolean("withdrawn").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -169,3 +178,11 @@ export const deviceEvents = pgTable("device_events", {
   ip: text("ip"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Máy đang gắn với License. Đây là nguồn duy nhất để plugin kiểm tra và trang Thiết bị hiển thị. */
+export const licenseDevices = pgTable("license_devices", {
+  licenseId: text("license_id").notNull().references(() => licenses.id, { onDelete: "cascade" }),
+  machineId: text("machine_id").notNull(),
+  boundAt: timestamp("bound_at", { withTimezone: true }),
+  lastCheck: timestamp("last_check", { withTimezone: true }),
+}, (t) => ({ pk: primaryKey({ columns: [t.licenseId, t.machineId] }) }));

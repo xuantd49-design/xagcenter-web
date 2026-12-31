@@ -4,7 +4,7 @@ import { useAsk } from "@/components/admin/ActionProvider";
 import { BTN } from "@/components/admin/ui";
 import { vnd } from "@/lib/format";
 
-type P = { id: string; refCode: string; amount: number; status: string; customer: string; plan: string; txnCode: string | null; days: number };
+type P = { id: string; refCode: string; amount: number; status: string; customer: string; plan: string; txnCode: string | null; days: number; lics?: [string, string][] };
 
 export default function PaymentActions({ p, size = "sm" }: { p: P; size?: "sm" | "md" }) {
   const ask = useAsk();
@@ -18,6 +18,7 @@ export default function PaymentActions({ p, size = "sm" }: { p: P; size?: "sm" |
         fields: [
           { name: "amount", label: "Số tiền thực nhận trên sao kê (đ)", required: true, numeric: true, hint: "Phải khớp đúng số tiền của đơn." },
           { name: "txnCode", label: "Mã giao dịch ngân hàng", value: p.txnCode ?? "", hint: "Mỗi mã chỉ dùng được cho một đơn, tránh duyệt trùng một khoản tiền." },
+          ...((p.lics?.length ?? 0) > 1 ? [{ name: "licenseId", label: "Gia hạn cho License nào", required: true, options: p.lics }] : []),
           { name: "note", label: "Ghi chú", multiline: true },
         ],
       })}>Xác nhận</button>

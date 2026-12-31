@@ -24,7 +24,7 @@ export default async function Dashboard() {
 
   const acc = await getAccount(user.id);
   const latest = (await db.select().from(releases).where(eq(releases.isLatest, true)).orderBy(desc(releases.createdAt)).limit(1))[0]
-    ?? (await db.select().from(releases).orderBy(desc(releases.createdAt)).limit(1))[0]
+    ?? (await db.select().from(releases).where(eq(releases.withdrawn, false)).orderBy(desc(releases.createdAt)).limit(1))[0]
     ?? null;
 
   const notes = await db.select().from(notifications).where(eq(notifications.userId, user.id)).orderBy(desc(notifications.createdAt)).limit(5);
@@ -87,18 +87,22 @@ export default async function Dashboard() {
           <section className="bg-card border border-line rounded-2xl p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold">Mã bản quyền</h2>
-              <StatusBadge ok={acc.lic?.status === "ACTIVE"} text={acc.lic?.status === "ACTIVE" ? "Hợp lệ" : (acc.lic?.status ?? "—")} />
+              <span className="text-mut text-sm">{acc.lics.length > 1 && `${acc.lics.length} mã`}</span>
             </div>
             {acc.lic ? (
               <>
-                <div className="flex items-center gap-2 bg-panel border border-line rounded-lg px-3 py-2.5 mb-3">
-                  <code className="font-mono text-sky text-sm flex-1 truncate">{acc.lic.key}</code>
-                  <CopyButton value={acc.lic.key} />
-                </div>
-                <div className="space-y-2.5 text-sm">
-                  <div className="flex justify-between"><span className="text-mut">Máy đã gắn</span><span className="font-semibold">{acc.lic.machineId ? "Đã gắn" : "Chưa gắn (gắn khi mở plugin)"}</span></div>
-                  <div className="flex justify-between"><span className="text-mut">Hết hạn</span><span className="font-semibold">{dateVN(acc.lic.expiresAt)}</span></div>
-                </div>
+                {acc.lics.map((l) => { const live = l.status === "ACTIVE" && !!l.expiresAt && l.expiresAt > new Date(); return (
+                  <div key={l.id} className="mb-5 last-of-type:mb-0">
+                    <div className="flex items-center gap-2 bg-panel border border-line rounded-lg px-3 py-2.5 mb-3">
+                      <code className="font-mono text-sky text-sm flex-1 truncate">{l.key}</code>
+                      <CopyButton value={l.key} />
+                    </div>
+                    <div className="space-y-2.5 text-sm">
+                      <div className="flex justify-between"><span className="text-mut">Trạng thái</span><StatusBadge ok={live} text={live ? "Hợp lệ" : l.status === "REVOKED" ? "Đã thu hồi" : l.status === "LOCKED" ? "Tạm khoá" : "Hết hạn"} /></div>
+                      <div className="flex justify-between"><span className="text-mut">Máy đã gắn</span><span className="font-semibold">{acc.devices(l.id) ? `${acc.devices(l.id)}/${l.maxDevices} máy` : "Chưa gắn (gắn khi mở plugin)"}</span></div>
+                      <div className="flex justify-between"><span className="text-mut">Hết hạn</span><span className="font-semibold">{dateVN(l.expiresAt)}</span></div>
+                    </div>
+                  </div>); })}
                 <p className="text-mut text-xs mt-3">Nhập mã này vào plugin lần đầu để kích hoạt theo máy.</p>
               </>
             ) : (

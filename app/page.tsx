@@ -17,7 +17,8 @@ export default function Home() {
           </Link>
           <div className="hidden md:flex items-center gap-7 text-sm text-mut">
             <a href="#features" className="hover:text-white transition">{d.nav.features}</a>
-            <a href="#pricing" className="hover:text-white transition">{d.nav.pricing}</a>
+            <Link href="/pricing" className="hover:text-white transition">{d.nav.pricing}</Link>
+            <Link href="/catalogue" className="hover:text-white transition">{d.nav.catalog}</Link>
             <a href="#contact" className="hover:text-white transition">{d.nav.contact}</a>
           </div>
           <div className="flex items-center gap-2">

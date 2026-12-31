@@ -10,6 +10,8 @@ const NAV: [href: string, label: string, icon: string][] = [
   ["/admin/payments", "Thanh toán", "M3 6h18v12H3zM3 10h18M7 15h4"],
   ["/admin/users", "Người dùng", "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 14a7 7 0 014 7"],
   ["/admin/licenses", "Bản quyền", "M15 9a5 5 0 11-4.6-5M11 11l10 10M17 17l3-3"],
+  ["/admin/devices", "Thiết bị", "M3 5h18v11H3zM8 20h8M12 16v4"],
+  ["/admin/plans", "Gói sản phẩm", "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"],
   ["/admin/catalog", "Hãng nhôm", "M4 4h6v16H4zM14 4h6v16h-6z"],
   ["/admin/releases", "Phiên bản", "M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"],
   ["/admin/audit", "Nhật ký", "M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"],
