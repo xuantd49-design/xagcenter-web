@@ -9,6 +9,7 @@ import { Brand, Mark } from "../Logo";
 const NAV: [href: string, label: string, icon: string][] = [
   ["/admin", "Tổng quan", "M3 12l9-8 9 8M5 10v10h14V10"],
   ["/admin/payments", "Thanh toán", "M3 6h18v12H3zM3 10h18M7 15h4"],
+  ["/admin/transactions", "Tiền vào", "M12 3v12m0 0l-4-4m4 4l4-4M3 17v4h18v-4"],
   ["/admin/users", "Người dùng", "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 14a7 7 0 014 7"],
   ["/admin/licenses", "Bản quyền", "M15 9a5 5 0 11-4.6-5M11 11l10 10M17 17l3-3"],
   ["/admin/devices", "Thiết bị", "M3 5h18v11H3zM8 20h8M12 16v4"],
@@ -20,7 +21,7 @@ const NAV: [href: string, label: string, icon: string][] = [
 ];
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 
-export default function Shell({ admin, awaiting, slim0, children }: { admin: { name: string; email: string; role: string }; awaiting: number; slim0: boolean; children: React.ReactNode }) {
+export default function Shell({ admin, awaiting, bank, slim0, children }: { admin: { name: string; email: string; role: string }; awaiting: number; bank: boolean; slim0: boolean; children: React.ReactNode }) {
   const path = usePathname();
   const [slim, setSlim] = useState(slim0);
   const [open, setOpen] = useState(false);
@@ -38,7 +39,7 @@ export default function Shell({ admin, awaiting, slim0, children }: { admin: { n
 
   const nav = (mini: boolean) => (
     <nav aria-label="Quản trị" className="flex-1 p-3 space-y-1 text-sm overflow-y-auto">
-      {NAV.map(([h, l, d]) => (
+      {NAV.filter(([h]) => bank || h !== "/admin/transactions").map(([h, l, d]) => (
         <Link key={h} href={h} title={mini ? l : undefined} aria-label={l} aria-current={on(h) ? "page" : undefined}
           className={`relative flex items-center gap-3 h-11 rounded-lg transition ${mini ? "justify-center" : "px-3"} ${on(h) ? "bg-sky/15 text-sky font-semibold" : "text-mut hover:text-white hover:bg-white/5"}`}>
           <Icon d={d} />{!mini && <span className="flex-1">{l}</span>}

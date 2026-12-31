@@ -6,6 +6,9 @@ import { db } from "@/db";
 import { payments, plans } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import ClaimForm from "@/components/ClaimForm";
+import PayWatch from "@/components/PayWatch";
+import { autopayOn } from "@/lib/autopay";
+import { bankInfo, payQr } from "@/lib/bank";
 import CopyButton from "@/components/CopyButton";
 
 function vnd(n: number) {
@@ -13,7 +16,7 @@ function vnd(n: number) {
 }
 
 const STATUS: Record<string, { text: string; ok: boolean }> = {
-  PENDING: { text: "Chờ duyệt", ok: false },
+  PENDING: { text: "Chờ thanh toán", ok: false },
   APPROVED: { text: "Đã kích hoạt", ok: true },
   REJECTED: { text: "Bị từ chối", ok: false },
   AWAITING: { text: "Chờ xác nhận", ok: false },
@@ -30,11 +33,8 @@ export default async function Checkout({ searchParams }: { searchParams: { ref?:
   if (!pay) redirect("/pricing");
   const plan = (await db.select().from(plans).where(eq(plans.id, pay.planId)).limit(1))[0];
 
-  const bank = {
-    name: process.env.BANK_NAME ?? "Vietcombank",
-    account: process.env.BANK_ACCOUNT ?? "0123456789",
-    holder: process.env.BANK_HOLDER ?? "XUANTONG",
-  };
+  const bank = bankInfo(), auto = autopayOn(), open = pay.status === "PENDING" || pay.status === "AWAITING";
+  const qr = pay.status === "PENDING" ? await payQr(pay.amount, pay.ref) : null;
   const st = STATUS[pay.status] ?? STATUS.PENDING;
 
   return (
@@ -52,7 +52,14 @@ export default async function Checkout({ searchParams }: { searchParams: { ref?:
           <span className={st.ok ? "text-ok" : "text-warn"}>{st.text}</span>
         </p>
 
-        <div className="bg-card border border-line rounded-2xl p-6 space-y-4">
+        {open && !bank && <p className="bg-card border border-line rounded-2xl p-6 text-sm">Thông tin nhận tiền đang được cập nhật. Đừng chuyển khoản lúc này, hãy nhắn <a href="/nhom-zalo" className="text-sky underline">nhóm Zalo</a> để được hướng dẫn.</p>}
+        {open && bank && <div className="bg-card border border-line rounded-2xl p-6 space-y-4">
+          {qr && (
+            <div className="text-center pb-1">
+              <div role="img" aria-label={`Mã QR chuyển ${vnd(pay.amount)} tới ${bank.name}, nội dung ${pay.ref}`} className="w-56 h-56 mx-auto bg-white rounded-xl p-1 [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: qr }} />
+              <p className="text-sm text-mut mt-3">Mở app ngân hàng và quét mã. Số tiền và nội dung đã điền sẵn.</p>
+            </div>
+          )}
           <Row label="Ngân hàng" value={bank.name} />
           <Row label="Số tài khoản" value={bank.account} copy />
           <Row label="Chủ tài khoản" value={bank.holder} />
@@ -65,9 +72,13 @@ export default async function Checkout({ searchParams }: { searchParams: { ref?:
             </div>
             <p className="text-mut text-xs mt-2">Ghi đúng nội dung này để hệ thống đối soát và kích hoạt nhanh.</p>
           </div>
-        </div>
+        </div>}
 
-        {pay.status === "PENDING" && <ClaimForm payRef={pay.ref} />}
+        {auto && open && bank && <PayWatch payRef={pay.ref} status={pay.status} />}
+
+        {pay.status === "PENDING" && bank && (auto
+          ? <details className="mt-4 text-sm"><summary className="cursor-pointer text-center text-mut hover:text-white">Đã chuyển mà chờ quá 5 phút?</summary><ClaimForm payRef={pay.ref} /></details>
+          : <ClaimForm payRef={pay.ref} />)}
         {pay.status === "REJECTED" && (
           <div className="mt-5 bg-bad/10 border border-bad/30 rounded-xl p-4 text-sm"><b className="text-bad">Đơn bị từ chối.</b> <span className="text-mut">{pay.note}</span></div>
         )}

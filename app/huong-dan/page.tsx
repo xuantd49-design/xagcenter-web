@@ -40,7 +40,7 @@ export default async function Guide() {
     ["Bộ cài báo “Không kết nối được máy chủ XAGCenter”", <>Kiểm tra mạng, tắt VPN rồi bấm <B>Cài đặt</B> lại. Các file đã cài đúng từ trước không phải tải lại.</>],
     ["Gõ XAG mà AutoCAD báo Unknown command", <>Plugin chưa được nạp. Kiểm tra máy đang dùng AutoCAD 2021 đến 2024 bản đầy đủ, không phải AutoCAD LT. Đúng rồi thì tắt AutoCAD, chạy lại bộ cài và mở lại.</>],
     ["Lỡ đóng mất bảng XAGCenter", <>Gõ <Cmd>XAG</Cmd> để mở lại.</>],
-    ["Bảng mở lên nhưng không có mẫu cửa nào", <>Thư viện chưa tải đủ. Tắt AutoCAD và chạy lại bộ cài.</>],
+    ["Bảng mở lên nhưng không có mẫu cửa nào", <>Thư viện chưa tải đủ. Từ bản 1.6.0, bấm <B>Cập nhật thư viện</B> ở cuối bảng để tải lại. Bản cũ hơn thì tắt AutoCAD và chạy lại bộ cài.</>],
     ["“Không kết nối được máy chủ bản quyền”", <>Máy đang mất mạng hoặc bị tường lửa chặn. Có mạng lại thì gõ <Cmd>XAGKEY</Cmd> và bấm <B>Kích hoạt</B>. Máy đã kích hoạt trước đó dùng được 7 ngày không cần mạng.</>],
     ["“Mã này đã dùng đủ số máy cho phép”", <>Mã đang gắn với máy khác. Vào trang <A href="/dashboard">Tài khoản</A>, bấm <B>Gỡ máy</B> ở máy cũ rồi kích hoạt lại.</>],
     ["“Máy này đã dùng thử ở một tài khoản khác”", <>Mỗi máy được dùng thử một lần. <A href="/pricing">Mua gói</A> để dùng tiếp.</>],
@@ -136,6 +136,7 @@ export default async function Guide() {
 
           <Part id="cap-nhat" title="Cập nhật, đổi máy, gỡ cài">
             <p><B>Cập nhật:</B> từ bản 1.5.2, bảng XAGCenter tự báo khi có bản mới. Bấm <B>Tải về</B>, tắt AutoCAD rồi chạy file cài. Không phải gỡ bản cũ, không phải nhập lại mã.</p>
+            <p><B>Mẫu cửa mới:</B> từ bản 1.6.0, khi có mẫu cửa mới bảng XAGCenter hiện thanh báo kèm dung lượng. Bấm <B>Cập nhật</B>, vẽ tiếp trong lúc tải, không phải tắt AutoCAD. Muốn tự kiểm tra thì bấm <B>Cập nhật thư viện</B> ở cuối bảng.</p>
             <p><B>Đổi máy:</B> vào trang <A href="/dashboard">Tài khoản</A>, mục Mã bản quyền, bấm <B>Gỡ máy</B> ở máy cũ. Sau đó cài plugin và nhập lại mã trên máy mới, rồi mới mở AutoCAD trên máy cũ nếu còn dùng.{limit > 0 && ` Mỗi mã tự gỡ được ${limit} lần trong 30 ngày, hết lượt thì nhắn nhóm Zalo.`}</p>
             <p><B>Gỡ cài:</B> tắt AutoCAD, vào Settings của Windows, mục Apps, chọn XAGCenter và bấm Uninstall. Bản vẽ và mã bản quyền được giữ lại.</p>
           </Part>

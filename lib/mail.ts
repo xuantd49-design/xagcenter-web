@@ -8,7 +8,7 @@ import type { Db } from "@/lib/audit";
 export const SITE = (process.env.SITE_URL || "https://xagcenter-web.vercel.app").replace(/\/+$/, "");
 export const MAX_TRIES = 3;
 export const KINDS: Record<string, string> = {
-  reset: "Đặt lại mật khẩu", approved: "Xác nhận thanh toán", rejected: "Từ chối đơn", refunded: "Hoàn tiền", expiring: "Sắp hết hạn", claim: "Báo admin có đơn", test: "Gửi thử",
+  reset: "Đặt lại mật khẩu", approved: "Xác nhận thanh toán", rejected: "Từ chối đơn", refunded: "Hoàn tiền", expiring: "Sắp hết hạn", claim: "Báo admin có đơn", bank: "Báo admin tiền vào", test: "Gửi thử",
 };
 
 const user = (process.env.MAIL_USER ?? "").trim();

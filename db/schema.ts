@@ -1,5 +1,5 @@
 import {
-  pgTable, text, integer, boolean, timestamp, pgEnum, index, uniqueIndex, primaryKey,
+  pgTable, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, primaryKey,
 } from "drizzle-orm/pg-core";
 import { createId } from "./id";
 
@@ -203,5 +203,20 @@ export const emails = pgTable("emails", {
   ip: text("ip"),
   triedAt: timestamp("tried_at", { withTimezone: true }),
   sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Tiền vào do SePay báo. id là mã giao dịch của SePay nên báo lại nhiều lần vẫn chỉ có một dòng. */
+export const bankTransactions = pgTable("bank_transactions", {
+  id: text("id").primaryKey(),
+  gateway: text("gateway"),
+  account: text("account"),
+  amount: bigint("amount", { mode: "number" }).notNull(),
+  content: text("content").notNull().default(""),
+  refCode: text("ref_code"),
+  txAt: timestamp("tx_at", { withTimezone: true }),
+  status: text("status").notNull().default("NEW"), // NEW | MATCHED | REVIEW | DONE
+  reason: text("reason"),
+  paymentId: text("payment_id").references(() => payments.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

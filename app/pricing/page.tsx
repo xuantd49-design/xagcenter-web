@@ -1,4 +1,5 @@
 import { Brand } from "@/components/Logo";
+import { autopayOn } from "@/lib/autopay";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -28,7 +29,7 @@ export default async function Pricing() {
       <main className="max-w-6xl mx-auto px-5 py-12">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight">Chọn gói thuê bao</h1>
-          <p className="mt-3 text-mut text-lg">Thanh toán qua chuyển khoản, kích hoạt trong ngày. Huỷ bất cứ lúc nào.</p>
+          <p className="mt-3 text-mut text-lg">{autopayOn() ? "Thanh toán qua chuyển khoản, kích hoạt ngay khi tiền vào." : "Thanh toán qua chuyển khoản, kích hoạt trong ngày."}</p>
         </div>
 
         {featureMode() === "admin" && (

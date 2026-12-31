@@ -1,25 +1,21 @@
 import Link from "next/link";
-import { and, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { licenses, payments, plans, users } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
 import { dateTimeVN, vnd } from "@/lib/format";
 import { payableLicenses } from "@/lib/licensing";
-import { PER, day, dayEnd, dayStart, like, listParams, pager, type SP } from "@/lib/list";
+import { PER, pager, type SP } from "@/lib/list";
+import { paymentFilter } from "@/lib/filters";
+import { isSuper } from "@/lib/roles";
+import ExportButton from "@/components/admin/ExportButton";
 import FilterBar from "@/components/admin/FilterBar";
 import PaymentActions from "@/components/PaymentActions";
 import { Badge, METHOD, PAY, PageHeader, Pagination, Table } from "@/components/admin/ui";
 
 export default async function AdminPayments({ searchParams: sp }: { searchParams: SP }) {
-  await requireAdmin();
-  const { q, page, f } = listParams(sp, { status: Object.keys(PAY) });
-  const from = day(sp, "from"), to = day(sp, "to"), s = like(q);
-  const where = and(
-    f.status ? eq(payments.status, f.status as "PENDING") : undefined,
-    from ? gte(payments.createdAt, dayStart(from)) : undefined,
-    to ? lt(payments.createdAt, dayEnd(to)) : undefined,
-    q ? or(ilike(payments.ref, s), ilike(payments.txnCode, s), ilike(users.email, s), ilike(users.name, s), ilike(licenses.key, s)) : undefined,
-  );
+  const me = await requireAdmin();
+  const { q, page, f, from, to, where } = paymentFilter(sp);
   const [{ c }] = await db.select({ c: sql<number>`count(*)::int` }).from(payments).leftJoin(users, eq(users.id, payments.userId)).leftJoin(licenses, eq(licenses.id, payments.licenseId)).where(where);
   const pg = pager("/admin/payments", sp, c, page);
   const rows = await db.select({ p: payments, plan: plans.nameVi, days: plans.days, email: users.email, name: users.name })
@@ -29,7 +25,7 @@ export default async function AdminPayments({ searchParams: sp }: { searchParams
   const lics = await payableLicenses(rows.filter((r) => r.p.status === "PENDING" || r.p.status === "AWAITING").map((r) => r.p.userId));
   return (
     <>
-      <PageHeader title="Thanh toán" count={c} />
+      <PageHeader title="Thanh toán" count={c}>{isSuper(me) && <ExportButton type="payments" />}</PageHeader>
       <FilterBar placeholder="Tìm mã đơn, mã giao dịch, khách hàng, License" tabs={{ name: "status", options: Object.entries(PAY).map(([k, v]) => [k, v.text]) }} dates />
       <Table pin cols={["Mã đơn", "Trạng thái", "Khách hàng", "Gói", { label: "Số tiền", right: true }, "Phương thức, mã giao dịch", "Ngày tạo", "Ngày thanh toán", "Thao tác"]}
         empty={q || f.status || from || to ? "Không có đơn nào khớp bộ lọc." : "Chưa có đơn thanh toán nào. Đơn xuất hiện khi khách chọn gói ở trang giá."}>

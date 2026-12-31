@@ -21,6 +21,8 @@ export const ACTIONS: Record<string, string> = {
   "license.revoke": "Thu hồi License",
   "license.restore": "Khôi phục License",
   "license.unbind": "Gỡ máy",
+  "data.export": "Xuất dữ liệu Excel",
+  "bank.done": "Xử lý khoản tiền vào",
   "release.publish": "Phát hành phiên bản",
   "release.latest": "Đổi bản đang phát hành",
   "release.update": "Sửa thông tin phiên bản",
@@ -40,7 +42,7 @@ export function clientIp() {
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Db = typeof db | Tx;
-export type Actor = { id: string; email: string };
+export type Actor = { id: string | null; email: string };
 
 /** Ghi nhật ký. Truyền tx để nhật ký và thao tác cùng thành công hoặc cùng huỷ. */
 export async function audit(

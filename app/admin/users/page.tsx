@@ -1,23 +1,19 @@
 import Link from "next/link";
-import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { asc, desc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
 import { dateTimeVN, dateVN } from "@/lib/format";
-import { PER, like, listParams, pager, type SP } from "@/lib/list";
-import { ROLE_LABEL } from "@/lib/roles";
+import { PER, pager, type SP } from "@/lib/list";
+import { userFilter } from "@/lib/filters";
+import { ROLE_LABEL, isSuper } from "@/lib/roles";
+import ExportButton from "@/components/admin/ExportButton";
 import FilterBar from "@/components/admin/FilterBar";
 import { Badge, PageHeader, Pagination, Table } from "@/components/admin/ui";
 
 export default async function AdminUsers({ searchParams: sp }: { searchParams: SP }) {
-  await requireAdmin();
-  const { q, page, f } = listParams(sp, { role: Object.keys(ROLE_LABEL), status: ["ACTIVE", "LOCKED"], verified: ["yes", "no"], sort: ["old", "name", "login"] });
-  const s = like(q);
-  const where = and(
-    f.role ? eq(users.role, f.role as "USER") : undefined, f.status ? eq(users.status, f.status) : undefined,
-    f.verified === "yes" ? isNotNull(users.emailVerified) : f.verified === "no" ? isNull(users.emailVerified) : undefined,
-    q ? or(ilike(users.name, s), ilike(users.email, s), eq(users.id, q)) : undefined,
-  );
+  const me = await requireAdmin();
+  const { page, f, where } = userFilter(sp);
   const [{ c }] = await db.select({ c: sql<number>`count(*)::int` }).from(users).where(where);
   const pg = pager("/admin/users", sp, c, page);
   // chỉ lấy cột cần hiển thị, không đọc mật khẩu băm
@@ -25,7 +21,7 @@ export default async function AdminUsers({ searchParams: sp }: { searchParams: S
     lic: sql<number>`(select count(*)::int from licenses l where l.user_id = "users"."id")` }).from(users).where(where).orderBy(f.sort === "old" ? asc(users.createdAt) : f.sort === "name" ? asc(users.name) : f.sort === "login" ? sql`${users.lastLoginAt} desc nulls last` : desc(users.createdAt), desc(users.id)).limit(PER).offset(pg.offset);
   return (
     <>
-      <PageHeader title="Người dùng" count={c} />
+      <PageHeader title="Người dùng" count={c}>{isSuper(me) && <ExportButton type="users" />}</PageHeader>
       <FilterBar placeholder="Tìm theo tên, email hoặc User ID" selects={[
         { name: "role", label: "Vai trò", options: Object.entries(ROLE_LABEL) }, { name: "status", label: "Trạng thái", options: [["ACTIVE", "Hoạt động"], ["LOCKED", "Đang khoá"]] },
         { name: "verified", label: "Xác thực email", options: [["yes", "Đã xác thực"], ["no", "Chưa xác thực"]] },
