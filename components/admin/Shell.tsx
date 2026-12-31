@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import ActionProvider from "./ActionProvider";
+import { Brand, Mark } from "../Logo";
 
 const NAV: [href: string, label: string, icon: string][] = [
   ["/admin", "Tổng quan", "M3 12l9-8 9 8M5 10v10h14V10"],
@@ -14,6 +15,7 @@ const NAV: [href: string, label: string, icon: string][] = [
   ["/admin/plans", "Gói sản phẩm", "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"],
   ["/admin/catalog", "Hãng nhôm", "M4 4h6v16H4zM14 4h6v16h-6z"],
   ["/admin/releases", "Phiên bản", "M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"],
+  ["/admin/emails", "Email", "M3 5h18v14H3zM3 7l9 7 9-7"],
   ["/admin/audit", "Nhật ký", "M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"],
 ];
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
@@ -47,7 +49,7 @@ export default function Shell({ admin, awaiting, slim0, children }: { admin: { n
   );
   const brand = (mini: boolean) => (
     <Link href="/admin" className={`h-16 shrink-0 flex items-center gap-2.5 border-b border-line font-extrabold ${mini ? "justify-center" : "px-5"}`}>
-      <span className="w-8 h-8 rounded-lg bg-sky grid place-items-center text-ink font-black">X</span>{!mini && <span>XAG<span className="text-sky">Center</span></span>}
+      {mini ? <Mark /> : <Brand className="h-5 text-xl" />}
     </Link>
   );
 

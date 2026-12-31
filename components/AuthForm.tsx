@@ -1,5 +1,6 @@
 "use client";
 
+import { Brand } from "@/components/Logo";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -59,8 +60,7 @@ export default function AuthForm({
     <div className="min-h-screen grid place-items-center px-5">
       <div className="w-full max-w-sm">
         <Link href="/" className="flex items-center justify-center gap-2.5 font-extrabold text-xl mb-8">
-          <span className="w-9 h-9 rounded-lg bg-gradient-to-br from-sky to-sky2 grid place-items-center text-ink font-black">X</span>
-          XAG<span className="text-sky">Center</span>
+          <Brand className="h-6 text-2xl" />
         </Link>
         <div className="bg-card border border-line rounded-2xl p-7 ring1">
           <h1 className="text-2xl font-extrabold mb-1">{isReg ? "Tạo tài khoản" : "Đăng nhập"}</h1>
@@ -81,7 +81,8 @@ export default function AuthForm({
                 />
               </div>
             ))}
-            {err && <p className="text-bad text-sm">{err}</p>}
+            {!isReg && <p className="text-right text-sm"><Link href="/forgot" className="text-sky hover:underline">Quên mật khẩu?</Link></p>}
+            {err && <p role="alert" className="text-bad text-sm">{err}</p>}
             <button
               disabled={loading}
               className="w-full bg-sky hover:bg-sky2 disabled:opacity-60 text-ink font-bold rounded-lg py-3 transition"

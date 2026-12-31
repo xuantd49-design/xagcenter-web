@@ -1,3 +1,5 @@
+import ZaloGroup from "@/components/ZaloGroup";
+import Logo, { Brand } from "@/components/Logo";
 import Link from "next/link";
 import { getLocale, t } from "@/lib/i18n";
 import LanguageToggle from "@/components/LanguageToggle";
@@ -12,14 +14,13 @@ export default function Home() {
       <header className="sticky top-0 z-50 backdrop-blur-md bg-ink/80 border-b border-line/60">
         <nav className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 font-extrabold text-lg tracking-tight">
-            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky to-sky2 grid place-items-center text-ink font-black">X</span>
-            XAG<span className="text-sky">Center</span>
+            <Brand className="h-5 text-xl" />
           </Link>
           <div className="hidden md:flex items-center gap-7 text-sm text-mut">
             <a href="#features" className="hover:text-white transition">{d.nav.features}</a>
             <Link href="/pricing" className="hover:text-white transition">{d.nav.pricing}</Link>
             <Link href="/catalogue" className="hover:text-white transition">{d.nav.catalog}</Link>
-            <a href="#contact" className="hover:text-white transition">{d.nav.contact}</a>
+            <a href="#support" className="hover:text-white transition">{d.nav.contact}</a>
           </div>
           <div className="flex items-center gap-2">
             <LanguageToggle locale={locale} />
@@ -31,8 +32,9 @@ export default function Home() {
 
       {/* HERO */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0" style={{ background: "radial-gradient(60% 60% at 50% 0%,rgba(92,194,242,.16),transparent 70%)" }} />
+        <div className="absolute inset-0" style={{ background: "radial-gradient(60% 60% at 50% 0%,rgba(47,123,255,.16),transparent 70%)" }} />
         <div className="relative max-w-7xl mx-auto px-5 pt-16 pb-20 lg:pt-24 text-center">
+          <Logo animate className="h-16 sm:h-24 lg:h-28 mx-auto mb-8 text-white" />
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky bg-sky/10 border border-sky/20 rounded-full px-3 py-1.5 mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-sky animate-pulse" />
             {d.hero.badge}
@@ -78,14 +80,18 @@ export default function Home() {
         </div>
       </section>
 
+      {/* SUPPORT */}
+      <section id="support" className="max-w-7xl mx-auto px-5 pb-20 scroll-mt-20">
+        <div className="rounded-3xl border border-line bg-card p-8 lg:p-10 grid place-items-center"><ZaloGroup {...d.zalo} /></div>
+      </section>
+
       {/* FOOTER */}
       <footer className="border-t border-line/60">
         <div className="max-w-7xl mx-auto px-5 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-mut">
           <div className="flex items-center gap-2.5 font-extrabold text-white">
-            <span className="w-7 h-7 rounded-md bg-gradient-to-br from-sky to-sky2 grid place-items-center text-ink font-black text-sm">X</span>
-            XAG<span className="text-sky">Center</span>
+            <Brand className="h-5 text-xl" />
           </div>
-          <div>{d.foot.by}</div>
+          <div className="text-center">{d.foot.by} · <a href="#support" className="text-sky hover:underline whitespace-nowrap">{d.zalo.title}</a></div>
           <div>© {new Date().getFullYear()} XAGCenter</div>
         </div>
       </footer>

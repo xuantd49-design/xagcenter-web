@@ -1,3 +1,4 @@
+import { Brand } from "@/components/Logo";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -19,8 +20,7 @@ export default async function Pricing() {
     <div className="min-h-screen">
       <header className="h-16 border-b border-line bg-ink/80 backdrop-blur sticky top-0 z-30 flex items-center justify-between px-5">
         <Link href="/" className="flex items-center gap-2.5 font-extrabold">
-          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky to-sky2 grid place-items-center text-ink font-black">X</span>
-          XAG<span className="text-sky">Center</span>
+          <Brand className="h-5 text-xl" />
         </Link>
         <Link href="/dashboard" className="text-sm text-mut hover:text-white transition">Tài khoản</Link>
       </header>

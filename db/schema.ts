@@ -186,3 +186,21 @@ export const licenseDevices = pgTable("license_devices", {
   boundAt: timestamp("bound_at", { withTimezone: true }),
   lastCheck: timestamp("last_check", { withTimezone: true }),
 }, (t) => ({ pk: primaryKey({ columns: [t.licenseId, t.machineId] }) }));
+
+/** Hộp thư đi: mỗi dedupe_key chỉ gửi một lần. body để trống với thư chứa link bí mật. */
+export const emails = pgTable("emails", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  dedupeKey: text("dedupe_key").unique(),
+  userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+  kind: text("kind").notNull(),
+  toEmail: text("to_email").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body"),
+  status: text("status").notNull().default("PENDING"), // PENDING | SENDING | SENT | FAILED
+  attempts: integer("attempts").notNull().default(0),
+  error: text("error"),
+  ip: text("ip"),
+  triedAt: timestamp("tried_at", { withTimezone: true }),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

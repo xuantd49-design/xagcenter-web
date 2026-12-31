@@ -22,9 +22,10 @@ export default function ActionProvider({ children }: { children: React.ReactNode
   const [a, setA] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [link, setLink] = useState("");
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const ask = useCallback((x: Ask) => { setErr(""); setA(x); }, []);
+  const ask = useCallback((x: Ask) => { setErr(""); setLink(""); setA(x); }, []);
   useEffect(() => { if (a && !dlg.current?.open) dlg.current?.showModal(); }, [a]);
   const toast = useCallback((ok: boolean, text: string) => { const id = Date.now() + Math.random(); setToasts((t) => [...t, { id, ok, text }]); setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 7000); }, []);
   const ctl = useMemo(() => ({ ask, notify: toast }), [ask, toast]);
@@ -36,9 +37,10 @@ export default function ActionProvider({ children }: { children: React.ReactNode
     for (const f of a.fields ?? []) { const s = String(form.get(f.name) ?? "").trim(); v[f.name] = f.numeric ? Number(s.replace(/\D/g, "")) : s; }
     setBusy(true); setErr("");
     const r = await fetch(a.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...a.payload, ...v }) }).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as { error?: string; message?: string } | null;
+    const j = (await r?.json().catch(() => null)) as { error?: string; message?: string; link?: string } | null;
     setBusy(false);
     if (!r?.ok) { setErr(j?.error ?? "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); router.refresh(); return; }
+    if (j?.link) { setLink(j.link); router.refresh(); return; }
     dlg.current?.close(); toast(true, j?.message ?? "Đã xong."); router.refresh();
   }
   const input = "w-full rounded-lg bg-panel border border-line px-3 py-2.5 text-sm text-white";
@@ -48,7 +50,18 @@ export default function ActionProvider({ children }: { children: React.ReactNode
       {children}
       <dialog ref={dlg} aria-labelledby="dlg-t" onCancel={(e) => { if (busy) e.preventDefault(); }} onClose={() => setA(null)}
         className="w-[min(460px,calc(100vw-32px))] rounded-xl bg-card border border-line text-white p-0 max-h-[calc(100dvh-32px)] overflow-y-auto backdrop:bg-black/65">
-        {a && (
+        {a && link && (
+          <div className="p-6">
+            <h2 id="dlg-t" className="text-lg font-bold">Link đã sẵn sàng</h2>
+            <p className="text-sm text-mut mt-2">Chép link này gửi cho khách. Đóng hộp này là không xem lại được, cần thì tạo link mới.</p>
+            <input readOnly aria-label="Link" value={link} onFocus={(e) => e.target.select()} className={`${input} mt-4 font-mono text-xs`} />
+            <div className="flex justify-end gap-2 mt-6">
+              <button type="button" onClick={() => dlg.current?.close()} className={`${BTN.base} ${BTN.ghost} ${BTN.md}`}>Đóng</button>
+              <button type="button" autoFocus onClick={() => navigator.clipboard.writeText(link).then(() => toast(true, "Đã chép link."), () => toast(false, "Không chép được, hãy bôi đen link rồi chép."))} className={`${BTN.base} ${BTN.primary} ${BTN.md}`}>Chép link</button>
+            </div>
+          </div>
+        )}
+        {a && !link && (
           <form onSubmit={submit} className="p-6">
             <h2 id="dlg-t" className="text-lg font-bold">{a.title}</h2>
             {a.body && <div className="text-sm text-mut mt-2">{a.body}</div>}

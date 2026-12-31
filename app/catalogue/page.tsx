@@ -1,3 +1,4 @@
+import { Brand } from "@/components/Logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
@@ -14,7 +15,7 @@ export default async function Catalogue() {
   return (
     <div className="min-h-screen">
       <header className="h-16 border-b border-line flex items-center justify-between px-5">
-        <Link href="/" className="flex items-center gap-2.5 font-extrabold"><span className="w-8 h-8 rounded-lg bg-sky grid place-items-center text-ink font-black">X</span><span>XAG<span className="text-sky">Center</span></span></Link>
+        <Link href="/" className="flex items-center gap-2.5 font-extrabold"><Brand className="h-5 text-xl" /></Link>
         <Link href="/pricing" className="text-sm text-mut hover:text-white transition">{en ? "Pricing" : "Bảng giá"}</Link>
       </header>
       <main className="max-w-5xl mx-auto px-5 py-12">

@@ -1,3 +1,4 @@
+import { Brand } from "@/components/Logo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -40,8 +41,7 @@ export default async function Checkout({ searchParams }: { searchParams: { ref?:
     <div className="min-h-screen">
       <header className="h-16 border-b border-line bg-ink/80 backdrop-blur flex items-center justify-between px-5">
         <Link href="/" className="flex items-center gap-2.5 font-extrabold">
-          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky to-sky2 grid place-items-center text-ink font-black">X</span>
-          XAG<span className="text-sky">Center</span>
+          <Brand className="h-5 text-xl" />
         </Link>
         <Link href="/dashboard" className="text-sm text-mut hover:text-white transition">Tài khoản</Link>
       </header>
@@ -83,6 +83,7 @@ export default async function Checkout({ searchParams }: { searchParams: { ref?:
           </div>
         )}
 
+        <p className="mt-6 text-center text-sm text-mut">Cần hỗ trợ? <a href="/nhom-zalo" target="_blank" rel="noreferrer" className="text-sky font-semibold hover:underline">Vào nhóm Zalo</a> hoặc gọi <a href="tel:0348510597" className="text-sky font-semibold hover:underline whitespace-nowrap">0348 510 597</a></p>
         <Link href="/dashboard" className="mt-6 block text-center text-sm text-mut hover:text-white transition">← Về trang tài khoản</Link>
       </main>
     </div>

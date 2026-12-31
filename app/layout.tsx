@@ -4,6 +4,7 @@ import { getLocale } from "@/lib/i18n";
 import Track from "@/components/Track";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://xagcenter-web.vercel.app"),
   title: "XAGCenter — Plugin AutoCAD nhôm kính",
   description:
     "Plugin AutoCAD dựng shop drawing nhôm kính: thư viện cửa, tự scale khung, đánh số & danh mục, xuất PDF chuẩn in.",

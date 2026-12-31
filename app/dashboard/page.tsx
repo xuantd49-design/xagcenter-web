@@ -1,3 +1,5 @@
+import ZaloGroup from "@/components/ZaloGroup";
+import { Brand } from "@/components/Logo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
@@ -34,8 +36,7 @@ export default async function Dashboard() {
     <div className="min-h-screen">
       <header className="h-16 border-b border-line bg-ink/80 backdrop-blur sticky top-0 z-30 flex items-center justify-between px-5">
         <Link href="/" className="flex items-center gap-2.5 font-extrabold">
-          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky to-sky2 grid place-items-center text-ink font-black">X</span>
-          XAG<span className="text-sky">Center</span>
+          <Brand className="h-5 text-xl" />
         </Link>
         <div className="flex items-center gap-3">
           {isAdmin(user) && (
@@ -50,7 +51,7 @@ export default async function Dashboard() {
 
       <main className="max-w-4xl mx-auto px-5 py-8">
         <h1 className="text-2xl font-extrabold mb-1">Xin chào, {user.name || user.email}</h1>
-        <p className="text-mut mb-7">Quản lý thuê bao, bản quyền và tải plugin.</p>
+        <p className="text-mut mb-7">Quản lý thuê bao, bản quyền và tải plugin. <Link href="/account/password" className="text-sky hover:underline whitespace-nowrap">Đổi mật khẩu</Link></p>
 
         {notes.length > 0 && (
           <section className="bg-card border border-line rounded-2xl p-5 mb-5">
@@ -130,6 +131,8 @@ export default async function Dashboard() {
           </div>
           <p className="text-mut text-xs mt-4">Cần AutoCAD 2021 đến 2024 bản đầy đủ, không chạy trên AutoCAD LT. Khi cài cần có mạng để tải thư viện cửa (khoảng 30 MB). Nếu Windows hiện cảnh báo SmartScreen, bấm “Thông tin thêm” rồi “Vẫn chạy”.</p>
         </section>
+
+        <section className="bg-card border border-line rounded-2xl p-6 mt-5"><ZaloGroup /></section>
       </main>
     </div>
   );

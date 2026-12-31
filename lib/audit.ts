@@ -16,6 +16,8 @@ export const ACTIONS: Record<string, string> = {
   "user.lock": "Khoá tài khoản",
   "user.unlock": "Mở khoá tài khoản",
   "user.role": "Đổi vai trò",
+  "user.reset": "Cấp link mật khẩu",
+  "user.password": "Đổi mật khẩu",
   "license.revoke": "Thu hồi License",
   "license.restore": "Khôi phục License",
   "license.unbind": "Gỡ máy",

@@ -5,8 +5,15 @@ import { createLicenseKey } from "@/db/id";
 import { Stop, runAction } from "@/lib/action";
 import { audit, type Actor } from "@/lib/audit";
 import { dateVN, vnd } from "@/lib/format";
+import { queueMail, type Letter } from "@/lib/mail";
 
 const DAY = 864e5;
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/** Thư cho khách về một đơn; nằm trong giao dịch nên đơn bị huỷ thao tác thì thư cũng không gửi. */
+async function mailUser(tx: Tx, pay: { id: string; userId: string }, kind: string, subject: string, letter: Letter) {
+  const [u] = await tx.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, pay.userId));
+  await queueMail(tx, { key: `${kind}:${pay.id}`, kind, to: u.email, userId: pay.userId, subject, letter: { ...letter, lines: [`Chào ${u.name || u.email},`, ...letter.lines] } });
+}
 const run = (actor: Actor, action: string, id: string, fn: Parameters<typeof runAction>[3]) => runAction(actor, action, async () => {
   const p = (await db.select({ ref: payments.ref }).from(payments).where(eq(payments.id, id)).limit(1))[0];
   return { type: "payment", id, label: p?.ref };
@@ -53,6 +60,8 @@ export function approvePayment(id: string, actor: Actor, input: { amount: number
     }).where(eq(payments.id, id));
 
     await tx.insert(notifications).values({ userId: pay.userId, kind: "ok", title: "Đã xác nhận thanh toán", body: `Đơn ${pay.ref}, gói ${plan.nameVi}. Bản quyền dùng đến ${dateVN(expiresAt)}.` });
+    await mailUser(tx, pay, "approved", `Đã xác nhận thanh toán đơn ${pay.ref}`, { title: "Đã nhận được thanh toán", lines: ["Cảm ơn bạn. Bản quyền XAGCenter đã sẵn sàng. Nhập mã bên dưới vào plugin, hoặc gõ lệnh XAGKEY trong AutoCAD."],
+      facts: [["Mã bản quyền", key!], ["Gói", plan.nameVi], ["Dùng đến", dateVN(expiresAt)], ["Số tiền", vnd(pay.amount)], ["Mã đơn", pay.ref]], button: ["Vào trang tài khoản", "/dashboard"] });
     const done = `${lic ? "Gia hạn" : "Cấp mới"} License ${key} đến ${dateVN(expiresAt)}`;
     await audit(actor, "payment.approve", { type: "payment", id, label: pay.ref, detail: `${vnd(pay.amount)}, ${plan.nameVi}. ${done}.` }, tx);
     await audit(actor, lic ? "license.extend" : "license.create", { type: "license", id: licId, label: key, detail: `Theo đơn ${pay.ref}, +${days} ngày, đến ${dateVN(expiresAt)}.` }, tx);
@@ -67,6 +76,7 @@ export function rejectPayment(id: string, actor: Actor, reason: string) {
     if (pay.status !== "PENDING" && pay.status !== "AWAITING") throw new Stop("Đơn này đã được xử lý trước đó.");
     await tx.update(payments).set({ status: "REJECTED", processedAt: new Date(), processedBy: actor.id, note: reason }).where(eq(payments.id, id));
     await tx.insert(notifications).values({ userId: pay.userId, kind: "bad", title: "Đơn thanh toán bị từ chối", body: `Đơn ${pay.ref}. Lý do: ${reason}` });
+    await mailUser(tx, pay, "rejected", `Đơn ${pay.ref} chưa được xác nhận`, { title: "Đơn chưa được xác nhận", lines: ["Đơn thanh toán của bạn chưa xác nhận được.", `Lý do: ${reason}`], facts: [["Mã đơn", pay.ref], ["Số tiền", vnd(pay.amount)]], foot: "Nếu bạn đã chuyển khoản, gọi hoặc nhắn Zalo 0348 510 597 kèm ảnh giao dịch." });
     await audit(actor, "payment.reject", { type: "payment", id, label: pay.ref, detail: reason }, tx);
     return `Đã từ chối đơn ${pay.ref}.`;
   });
@@ -102,6 +112,7 @@ export function refundPayment(id: string, actor: Actor, reason: string) {
     }
     await tx.update(payments).set({ status: "REFUNDED", processedAt: now, processedBy: actor.id, note: reason }).where(eq(payments.id, id));
     await tx.insert(notifications).values({ userId: pay.userId, kind: "info", title: "Đơn đã được hoàn tiền", body: `Đơn ${pay.ref}, ${vnd(pay.amount)}. Lý do: ${reason}` });
+    await mailUser(tx, pay, "refunded", `Đơn ${pay.ref} đã được hoàn tiền`, { title: "Đơn đã được hoàn tiền", lines: [`Lý do: ${reason}`], facts: [["Mã đơn", pay.ref], ["Số tiền", vnd(pay.amount)]] });
     await audit(actor, "payment.refund", { type: "payment", id, label: pay.ref, detail: `${vnd(pay.amount)}. ${reason}. ${text}` }, tx);
     return `Đã ghi nhận hoàn tiền đơn ${pay.ref}. ${text}`;
   });

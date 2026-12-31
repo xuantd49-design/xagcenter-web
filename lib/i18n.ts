@@ -28,6 +28,7 @@ export const dict = {
       ],
     },
     cta: { h2: "Sẵn sàng tăng tốc hồ sơ nhôm kính?", sub: "Tạo tài khoản, tải plugin và dùng thử.", btn: "Tạo tài khoản" },
+    zalo: { title: "Nhóm Zalo hỗ trợ", text: "Quét mã bằng Zalo để vào nhóm XAG Center - NHÔM KÍNH, hỏi cách dùng và nhận tin bản mới.", button: "Vào nhóm Zalo", call: "Gọi" },
     foot: { by: "Phát triển bởi XUANTONG · 0348 510 597" },
   },
   en: {
@@ -48,6 +49,7 @@ export const dict = {
       ],
     },
     cta: { h2: "Ready to speed up your drawings?", sub: "Create an account, download the plugin and try it.", btn: "Create account" },
+    zalo: { title: "Zalo support group", text: "Scan with Zalo to join XAG Center - NHÔM KÍNH, ask questions and hear about new versions.", button: "Join on Zalo", call: "Call" },
     foot: { by: "Built by XUANTONG · +84 348 510 597" },
   },
 };
