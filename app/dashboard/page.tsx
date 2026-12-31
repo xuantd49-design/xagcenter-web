@@ -5,6 +5,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { getAccount } from "@/lib/subscription";
 import { db } from "@/db";
 import { releases } from "@/db/schema";
+import { isAdmin } from "@/lib/roles";
+import { dateVN, dateTimeVN } from "@/lib/format";
+import { notifications } from "@/db/schema";
 import CopyButton from "@/components/CopyButton";
 
 function StatusBadge({ ok, text }: { ok: boolean; text: string }) {
@@ -24,6 +27,7 @@ export default async function Dashboard() {
     ?? (await db.select().from(releases).orderBy(desc(releases.createdAt)).limit(1))[0]
     ?? null;
 
+  const notes = await db.select().from(notifications).where(eq(notifications.userId, user.id)).orderBy(desc(notifications.createdAt)).limit(5);
   const planName = acc.plan?.nameVi ?? "—";
 
   return (
@@ -34,7 +38,7 @@ export default async function Dashboard() {
           XAG<span className="text-sky">Center</span>
         </Link>
         <div className="flex items-center gap-3">
-          {user.role === "ADMIN" && (
+          {isAdmin(user) && (
             <Link href="/admin" className="text-sm font-semibold text-sky hover:underline">Quản trị</Link>
           )}
           <span className="text-sm text-mut hidden sm:inline">{user.name || user.email}</span>
@@ -48,6 +52,20 @@ export default async function Dashboard() {
         <h1 className="text-2xl font-extrabold mb-1">Xin chào, {user.name || user.email}</h1>
         <p className="text-mut mb-7">Quản lý thuê bao, bản quyền và tải plugin.</p>
 
+        {notes.length > 0 && (
+          <section className="bg-card border border-line rounded-2xl p-5 mb-5">
+            <h2 className="font-bold mb-3">Thông báo</h2>
+            <ul className="space-y-3 text-sm">
+              {notes.map((n) => (
+                <li key={n.id}>
+                  <div className="flex justify-between gap-3"><b className={n.kind === "ok" ? "text-ok" : n.kind === "bad" ? "text-bad" : ""}>{n.title}</b><span className="text-mut text-xs whitespace-nowrap">{dateTimeVN(n.createdAt)}</span></div>
+                  {n.body && <p className="text-mut mt-0.5">{n.body}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <div className="grid md:grid-cols-2 gap-5">
           {/* Subscription */}
           <section className="bg-card border border-line rounded-2xl p-6">
@@ -58,7 +76,7 @@ export default async function Dashboard() {
             <div className="space-y-2.5 text-sm">
               <div className="flex justify-between"><span className="text-mut">Gói</span><span className="font-semibold">{planName}</span></div>
               <div className="flex justify-between"><span className="text-mut">Còn lại</span><span className="font-semibold">{acc.daysLeft} ngày</span></div>
-              <div className="flex justify-between"><span className="text-mut">Hết hạn</span><span className="font-semibold">{acc.sub?.expiresAt ? new Date(acc.sub.expiresAt).toLocaleDateString("vi-VN") : "—"}</span></div>
+              <div className="flex justify-between"><span className="text-mut">Hết hạn</span><span className="font-semibold">{dateVN(acc.sub?.expiresAt)}</span></div>
             </div>
             <Link href="/pricing" className="mt-5 block text-center bg-sky hover:bg-sky2 text-ink font-bold rounded-lg py-2.5 transition text-sm">
               {acc.active ? "Gia hạn / Nâng cấp" : "Mua gói"}
@@ -79,7 +97,7 @@ export default async function Dashboard() {
                 </div>
                 <div className="space-y-2.5 text-sm">
                   <div className="flex justify-between"><span className="text-mut">Máy đã gắn</span><span className="font-semibold">{acc.lic.machineId ? "Đã gắn" : "Chưa gắn (gắn khi mở plugin)"}</span></div>
-                  <div className="flex justify-between"><span className="text-mut">Hết hạn</span><span className="font-semibold">{acc.lic.expiresAt ? new Date(acc.lic.expiresAt).toLocaleDateString("vi-VN") : "—"}</span></div>
+                  <div className="flex justify-between"><span className="text-mut">Hết hạn</span><span className="font-semibold">{dateVN(acc.lic.expiresAt)}</span></div>
                 </div>
                 <p className="text-mut text-xs mt-3">Nhập mã này vào plugin lần đầu để kích hoạt theo máy.</p>
               </>

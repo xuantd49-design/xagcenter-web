@@ -1,34 +1,26 @@
 import { desc, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { releases, downloads } from "@/db/schema";
-import { dateVN } from "@/lib/format";
-import { PublishForm, MakeLatest } from "@/components/ReleaseActions";
-
-export const dynamic = "force-dynamic";
+import { downloads, releases } from "@/db/schema";
+import { requireAdmin } from "@/lib/admin";
+import { dateTimeVN, num } from "@/lib/format";
+import { MakeLatest, PublishButton } from "@/components/ReleaseActions";
+import { Badge, PageHeader, Table } from "@/components/admin/ui";
 
 export default async function AdminReleases() {
+  await requireAdmin();
   const rows = await db.select().from(releases).orderBy(desc(releases.createdAt));
-  const counts = await db.select({ releaseId: downloads.releaseId, c: sql<number>`count(*)` }).from(downloads).groupBy(downloads.releaseId);
-  const map = new Map(counts.map(c => [c.releaseId, Number(c.c)]));
+  const counts = new Map((await db.select({ id: downloads.releaseId, c: sql<number>`count(*)::int` }).from(downloads).groupBy(downloads.releaseId)).map((x) => [x.id, x.c]));
   return (
-    <div>
-      <div className="flex items-center justify-between mb-5">
-        <h1 className="text-2xl font-extrabold">Phiên bản plugin ({rows.length})</h1>
-      </div>
-      <PublishForm />
-      <div className="bg-card border border-line rounded-2xl overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead><tr className="text-mut text-left border-b border-line">{["Phiên bản","Phát hành","Lượt tải","Ghi chú","Mới nhất"].map(h=><th key={h} className="font-medium py-3 px-4">{h}</th>)}</tr></thead>
-          <tbody>{rows.map(r=>(
-            <tr key={r.id} className="border-b border-line/50">
-              <td className="py-3 px-4 font-mono text-sky">{r.version}</td>
-              <td className="py-3 px-4 text-mut">{dateVN(r.createdAt)}</td>
-              <td className="py-3 px-4 font-semibold">{map.get(r.id) ?? 0}</td>
-              <td className="py-3 px-4 text-mut">{r.notesVi || "—"}</td>
-              <td className="py-3 px-4">{r.isLatest ? <span className="text-ok">● Đang phát hành</span> : <MakeLatest id={r.id} />}</td>
-            </tr>))}</tbody>
-        </table>
-      </div>
-    </div>
+    <>
+      <PageHeader title="Phiên bản plugin" count={rows.length}><PublishButton /></PageHeader>
+      <Table cols={["Phiên bản", "Ngày phát hành", "File cài đặt", { label: "Lượt tải", right: true }, "Có gì mới", "Trạng thái"]} empty="Chưa phát hành bản nào.">
+        {rows.map((r) => (
+          <tr key={r.id}>
+            <td className="font-mono text-sky">{r.version}</td><td className="text-mut whitespace-nowrap tabular-nums">{dateTimeVN(r.createdAt)}</td><td className="text-mut font-mono text-xs break-all">{r.fileUrl}</td>
+            <td className="text-right tabular-nums">{num(counts.get(r.id) ?? 0)}</td><td className="text-mut">{r.notesVi || "—"}</td><td>{r.isLatest ? <Badge tone="ok">Đang phát hành</Badge> : <MakeLatest id={r.id} version={r.version} />}</td>
+          </tr>
+        ))}
+      </Table>
+    </>
   );
 }

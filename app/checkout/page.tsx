@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { payments, plans } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import ClaimForm from "@/components/ClaimForm";
 import CopyButton from "@/components/CopyButton";
 
 function vnd(n: number) {
@@ -14,6 +15,8 @@ const STATUS: Record<string, { text: string; ok: boolean }> = {
   PENDING: { text: "Chờ duyệt", ok: false },
   APPROVED: { text: "Đã kích hoạt", ok: true },
   REJECTED: { text: "Bị từ chối", ok: false },
+  AWAITING: { text: "Chờ xác nhận", ok: false },
+  REFUNDED: { text: "Đã hoàn tiền", ok: false },
 };
 
 export default async function Checkout({ searchParams }: { searchParams: { ref?: string } }) {
@@ -64,10 +67,14 @@ export default async function Checkout({ searchParams }: { searchParams: { ref?:
           </div>
         </div>
 
-        {pay.status === "PENDING" && (
+        {pay.status === "PENDING" && <ClaimForm payRef={pay.ref} />}
+        {pay.status === "REJECTED" && (
+          <div className="mt-5 bg-bad/10 border border-bad/30 rounded-xl p-4 text-sm"><b className="text-bad">Đơn bị từ chối.</b> <span className="text-mut">{pay.note}</span></div>
+        )}
+        {pay.status === "AWAITING" && (
           <div className="mt-5 bg-warn/10 border border-warn/30 rounded-xl p-4 text-sm">
             <b className="text-warn">Đang chờ xác nhận.</b>{" "}
-            <span className="text-mut">Sau khi bạn chuyển khoản, quản trị viên sẽ kiểm tra và kích hoạt thuê bao + bản quyền (thường trong ngày). Trang Tài khoản sẽ tự cập nhật.</span>
+            <span className="text-mut">Quản trị viên sẽ đối chiếu khoản tiền rồi kích hoạt bản quyền. Kết quả hiện ở mục Thông báo trong trang Tài khoản.</span>
           </div>
         )}
         {pay.status === "APPROVED" && (

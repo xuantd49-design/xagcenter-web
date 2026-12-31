@@ -1,0 +1,4 @@
+-- Chỉ THÊM giá trị, không đổi dữ liệu cũ
+ALTER TYPE role ADD VALUE IF NOT EXISTS 'SUPER_ADMIN';
+ALTER TYPE payment_status ADD VALUE IF NOT EXISTS 'AWAITING';
+ALTER TYPE payment_status ADD VALUE IF NOT EXISTS 'REFUNDED';

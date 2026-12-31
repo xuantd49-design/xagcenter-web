@@ -32,6 +32,6 @@ export async function getCurrentUser() {
   const s = (await db.select().from(sessions).where(eq(sessions.token, token)).limit(1))[0];
   if (!s || s.expiresAt < new Date()) return null;
   const u = (await db.select().from(users).where(eq(users.id, s.userId)).limit(1))[0];
-  if (!u) return null;
+  if (!u || u.status === "LOCKED") return null;
   return { id: u.id, email: u.email, name: u.name, role: u.role };
 }

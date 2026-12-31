@@ -1,56 +1,53 @@
-import { desc, eq } from "drizzle-orm";
+import Link from "next/link";
+import { and, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { payments, plans, users } from "@/db/schema";
-import { vnd, dateTimeVN } from "@/lib/format";
+import { licenses, payments, plans, users } from "@/db/schema";
+import { requireAdmin } from "@/lib/admin";
+import { dateTimeVN, vnd } from "@/lib/format";
+import { PER, day, dayEnd, dayStart, like, listParams, pager, type SP } from "@/lib/list";
+import FilterBar from "@/components/admin/FilterBar";
 import PaymentActions from "@/components/PaymentActions";
+import { Badge, METHOD, PAY, PageHeader, Pagination, Table } from "@/components/admin/ui";
 
-export const dynamic = "force-dynamic";
-
-const BADGE: Record<string, string> = {
-  PENDING: "text-warn bg-warn/10 border-warn/30",
-  APPROVED: "text-ok bg-ok/10 border-ok/30",
-  REJECTED: "text-bad bg-bad/10 border-bad/30",
-};
-const LABEL: Record<string, string> = { PENDING: "Chờ", APPROVED: "Đã duyệt", REJECTED: "Từ chối" };
-
-export default async function AdminPayments() {
-  const rows = await db
-    .select({ id: payments.id, ref: payments.ref, amount: payments.amount, status: payments.status, createdAt: payments.createdAt, planVi: plans.nameVi, email: users.email, name: users.name })
-    .from(payments)
-    .leftJoin(plans, eq(plans.id, payments.planId))
-    .leftJoin(users, eq(users.id, payments.userId))
-    .orderBy(desc(payments.createdAt));
+export default async function AdminPayments({ searchParams: sp }: { searchParams: SP }) {
+  await requireAdmin();
+  const { q, page, f } = listParams(sp, { status: Object.keys(PAY) });
+  const from = day(sp, "from"), to = day(sp, "to"), s = like(q);
+  const where = and(
+    f.status ? eq(payments.status, f.status as "PENDING") : undefined,
+    from ? gte(payments.createdAt, dayStart(from)) : undefined,
+    to ? lt(payments.createdAt, dayEnd(to)) : undefined,
+    q ? or(ilike(payments.ref, s), ilike(payments.txnCode, s), ilike(users.email, s), ilike(users.name, s), ilike(licenses.key, s)) : undefined,
+  );
+  const [{ c }] = await db.select({ c: sql<number>`count(*)::int` }).from(payments).leftJoin(users, eq(users.id, payments.userId)).leftJoin(licenses, eq(licenses.id, payments.licenseId)).where(where);
+  const pg = pager("/admin/payments", sp, c, page);
+  const rows = await db.select({ p: payments, plan: plans.nameVi, days: plans.days, email: users.email, name: users.name })
+    .from(payments).leftJoin(plans, eq(plans.id, payments.planId)).leftJoin(users, eq(users.id, payments.userId)).leftJoin(licenses, eq(licenses.id, payments.licenseId))
+    .where(where).orderBy(desc(payments.createdAt), desc(payments.id)).limit(PER).offset(pg.offset);
 
   return (
-    <div>
-      <h1 className="text-2xl font-extrabold mb-5">Thanh toán</h1>
-      <div className="bg-card border border-line rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-mut text-left border-b border-line">
-                {["Người dùng", "Gói", "Số tiền", "Mã CK", "Thời gian", "Trạng thái", "Thao tác"].map((h) => (
-                  <th key={h} className="font-medium py-3 px-4 whitespace-nowrap">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => (
-                <tr key={p.id} className="border-b border-line/50">
-                  <td className="py-3 px-4"><b>{p.name || p.email}</b><div className="text-mut text-xs">{p.email}</div></td>
-                  <td className="py-3 px-4">{p.planVi}</td>
-                  <td className="py-3 px-4 font-semibold">{vnd(p.amount)}</td>
-                  <td className="py-3 px-4 font-mono text-xs text-sky">{p.ref}</td>
-                  <td className="py-3 px-4 text-mut whitespace-nowrap">{dateTimeVN(p.createdAt)}</td>
-                  <td className="py-3 px-4"><span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${BADGE[p.status]}`}>{LABEL[p.status]}</span></td>
-                  <td className="py-3 px-4">{p.status === "PENDING" ? <PaymentActions id={p.id} /> : <span className="text-mut text-xs">—</span>}</td>
-                </tr>
-              ))}
-              {rows.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-mut">Chưa có thanh toán nào.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    <>
+      <PageHeader title="Thanh toán" count={c} />
+      <FilterBar placeholder="Tìm mã đơn, mã giao dịch, khách hàng, License" tabs={{ name: "status", options: Object.entries(PAY).map(([k, v]) => [k, v.text]) }} dates />
+      <Table pin cols={["Mã đơn", "Trạng thái", "Khách hàng", "Gói", { label: "Số tiền", right: true }, "Phương thức, mã giao dịch", "Ngày tạo", "Ngày thanh toán", "Thao tác"]}
+        empty={q || f.status || from || to ? "Không có đơn nào khớp bộ lọc." : "Chưa có đơn thanh toán nào. Đơn xuất hiện khi khách chọn gói ở trang giá."}>
+        {rows.map(({ p, plan, days, email, name }) => (
+          <tr key={p.id}>
+            <td><Link href={`/admin/payments/${p.id}`} className="font-mono text-xs text-sky hover:underline">{p.ref}</Link></td>
+            <td><Badge tone={PAY[p.status].tone}>{PAY[p.status].text}</Badge></td>
+            <td><div className="font-semibold">{name || "—"}</div><div className="text-mut text-xs">{email}</div></td>
+            <td className="whitespace-nowrap">{plan}</td>
+            <td className="text-right font-semibold tabular-nums whitespace-nowrap">{vnd(p.amount)}</td>
+            <td className="whitespace-nowrap"><div className="text-mut">{METHOD[p.method] ?? p.method}</div>{p.txnCode && <div className="font-mono text-xs">{p.txnCode}</div>}</td>
+            <td className="text-mut whitespace-nowrap tabular-nums">{dateTimeVN(p.createdAt)}</td>
+            <td className="text-mut whitespace-nowrap tabular-nums">{dateTimeVN(p.approvedAt)}</td>
+            <td>{p.status === "PENDING" || p.status === "AWAITING"
+              ? <PaymentActions p={{ id: p.id, refCode: p.ref, amount: p.amount, status: p.status, customer: name || email || "", plan: plan ?? "", txnCode: p.txnCode, days: days ?? 0 }} />
+              : <Link href={`/admin/payments/${p.id}`} className="text-xs text-mut hover:text-white whitespace-nowrap">Xem chi tiết</Link>}</td>
+          </tr>
+        ))}
+      </Table>
+      <Pagination {...pg} />
+    </>
   );
 }

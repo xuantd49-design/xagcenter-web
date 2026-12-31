@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { plans, payments } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -13,14 +13,19 @@ export async function POST(req: Request) {
   const code: string | undefined = body?.planCode;
   if (!code || code === "trial") return NextResponse.json({ error: "invalid_plan" }, { status: 400 });
 
-  const plan = (await db.select().from(plans).where(eq(plans.code, code)).limit(1))[0];
+  const plan = (await db.select().from(plans).where(and(eq(plans.code, code), eq(plans.active, true))).limit(1))[0];
   if (!plan) return NextResponse.json({ error: "invalid_plan" }, { status: 400 });
 
-  const cnt = Number((await db.select({ c: sql<number>`count(*)` }).from(payments))[0]?.c ?? 0);
-  const ref = createPaymentRef(cnt + 1);
-  const [p] = await db.insert(payments).values({
-    userId: user.id, planId: plan.id, amount: plan.price, ref, status: "PENDING",
-  }).returning();
+  // đơn cùng gói, cùng giá còn chưa trả tiền thì dùng lại, không đẻ thêm đơn
+  const open = (await db.select({ ref: payments.ref }).from(payments)
+    .where(and(eq(payments.userId, user.id), eq(payments.planId, plan.id), eq(payments.amount, plan.price), eq(payments.status, "PENDING")))
+    .orderBy(desc(payments.createdAt)).limit(1))[0];
+  if (open) return NextResponse.json({ ok: true, ref: open.ref });
 
-  return NextResponse.json({ ok: true, ref: p.ref });
+  for (let i = 0; i < 5; i++) {
+    const [p] = await db.insert(payments).values({ userId: user.id, planId: plan.id, amount: plan.price, ref: createPaymentRef(), status: "PENDING" })
+      .onConflictDoNothing({ target: payments.ref }).returning({ ref: payments.ref });
+    if (p) return NextResponse.json({ ok: true, ref: p.ref });
+  }
+  return NextResponse.json({ error: "try_again" }, { status: 503 });
 }

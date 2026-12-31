@@ -1,48 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAsk } from "@/components/admin/ActionProvider";
+import { BTN } from "@/components/admin/ui";
 
-type Action = "unbind" | "revoke" | "restore";
-
-export default function LicenseActions({ id, status, hasMachine }: { id: string; status: string; hasMachine: boolean }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-
-  async function act(action: Action, confirmMsg?: string) {
-    if (confirmMsg && !confirm(confirmMsg)) return;
-    setBusy(true);
-    const res = await fetch("/api/admin/licenses", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id, action }),
-    });
-    setBusy(false);
-    if (res.ok) router.refresh();
-    else alert("Lỗi: " + ((await res.json().catch(() => ({}))) as { error?: string }).error);
-  }
-
-  const btn = "text-xs font-semibold rounded px-2.5 py-1 transition disabled:opacity-50";
-
+export default function LicenseActions({ id, licKey, status, hasMachine }: { id: string; licKey: string; status: string; hasMachine: boolean }) {
+  const ask = useAsk();
+  const url = "/api/admin/licenses", b = `${BTN.base} ${BTN.sm}`, k = <span className="font-mono text-white">{licKey}</span>;
   return (
-    <div className="flex gap-2 flex-wrap">
-      {hasMachine && (
-        <button onClick={() => act("unbind", "Gỡ liên kết máy cho key này? Khách sẽ kích hoạt lại trên máy bất kỳ.")} disabled={busy}
-          className={`${btn} bg-sky/15 text-sky border border-sky/30 hover:bg-sky hover:text-ink`}>
-          Gỡ máy
-        </button>
-      )}
-      {status === "REVOKED" ? (
-        <button onClick={() => act("restore")} disabled={busy}
-          className={`${btn} bg-ok/15 text-ok border border-ok/30 hover:bg-ok hover:text-ink`}>
-          Khôi phục
-        </button>
-      ) : (
-        <button onClick={() => act("revoke", "Thu hồi key này? Khách sẽ không dùng được plugin.")} disabled={busy}
-          className={`${btn} bg-bad/10 text-bad border border-bad/30 hover:bg-bad hover:text-ink`}>
-          Thu hồi
-        </button>
-      )}
+    <div className="flex gap-2">
+      {hasMachine && <button className={`${b} ${BTN.ghost}`} onClick={() => ask({ title: "Gỡ máy khỏi License?", confirm: "Gỡ máy", url, payload: { id, action: "unbind" }, body: <>{k} sẽ gắn với máy đầu tiên kích hoạt lại. Máy cũ phải nhập lại key nếu khách vẫn muốn dùng.</> })}>Gỡ máy</button>}
+      {status === "REVOKED"
+        ? <button className={`${b} ${BTN.ghost}`} onClick={() => ask({ title: "Khôi phục License?", confirm: "Khôi phục", url, payload: { id, action: "restore" }, body: <>Khách dùng lại được {k} nếu còn hạn.</> })}>Khôi phục</button>
+        : <button className={`${b} ${BTN.danger}`} onClick={() => ask({ title: "Thu hồi License?", confirm: "Thu hồi", danger: true, url, payload: { id, action: "revoke" }, body: <>Khách sẽ không dùng được plugin với {k} từ lần mở AutoCAD tiếp theo có mạng.</>, fields: [{ name: "reason", label: "Lý do", multiline: true }] })}>Thu hồi</button>}
     </div>
   );
 }

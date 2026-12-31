@@ -1,7 +1,8 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { plans, subscriptions, licenses } from "@/db/schema";
 import { createLicenseKey } from "@/db/id";
+import { isAdmin } from "@/lib/roles";
 import { TRIAL_DAYS, featureMode } from "@/lib/features";
 
 export async function getPlanByCode(code: string) {
@@ -21,14 +22,14 @@ export async function issueTrial(userId: string) {
 /** Whether this user's plugin gets every feature, or only the door library group. */
 export async function hasFullFeatures(user: { id: string; role: string }) {
   const mode = featureMode();
-  if (user.role === "ADMIN" || mode === "all") return true;
+  if (isAdmin(user) || mode === "all") return true;
   if (mode !== "paid") return false;
   const { active, plan } = await getAccount(user.id);
   return active && !!plan && plan.code !== "trial";
 }
 
 export async function getAccount(userId: string) {
-  const sub = (await db.select().from(subscriptions).where(eq(subscriptions.userId, userId)).orderBy(desc(subscriptions.createdAt)).limit(1))[0] ?? null;
+  const sub = (await db.select().from(subscriptions).where(and(eq(subscriptions.userId, userId), ne(subscriptions.status, "CANCELLED"))).orderBy(desc(subscriptions.createdAt)).limit(1))[0] ?? null;
   const plan = sub ? (await db.select().from(plans).where(eq(plans.id, sub.planId)).limit(1))[0] ?? null : null;
   const lic = (await db.select().from(licenses).where(eq(licenses.userId, userId)).orderBy(desc(licenses.createdAt)).limit(1))[0] ?? null;
   const now = new Date();

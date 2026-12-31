@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { licenses, users } from "@/db/schema";
+import { deviceEvents, licenses, users } from "@/db/schema";
+import { clientIp } from "@/lib/audit";
 import { hasFullFeatures } from "@/lib/subscription";
 
 /**
@@ -31,8 +32,14 @@ export async function POST(req: Request) {
 
   // machine binding: bind on first use, reject if different machine
   if (!lic.machineId) {
-    if (machineId) await db.update(licenses).set({ machineId }).where(eq(licenses.id, lic.id));
+    if (machineId) {
+      // hai máy cùng kích hoạt một lúc: chỉ máy đầu tiên được gắn
+      const [b] = await db.update(licenses).set({ machineId }).where(and(eq(licenses.id, lic.id), isNull(licenses.machineId))).returning({ id: licenses.id });
+      if (!b) return NextResponse.json({ valid: false, reason: "machine_mismatch" });
+      await db.insert(deviceEvents).values({ licenseId: lic.id, machineId: machineId.slice(0, 120), event: "BIND", ip: clientIp() });
+    }
   } else if (machineId && lic.machineId !== machineId) {
+    await db.insert(deviceEvents).values({ licenseId: lic.id, machineId: machineId.slice(0, 120), event: "MISMATCH", ip: clientIp() });
     return NextResponse.json({ valid: false, reason: "machine_mismatch" });
   }
 

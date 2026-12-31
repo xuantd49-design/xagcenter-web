@@ -1,28 +1,46 @@
-import { desc } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { dateVN } from "@/lib/format";
+import { requireAdmin } from "@/lib/admin";
+import { dateTimeVN, dateVN } from "@/lib/format";
+import { PER, like, listParams, pager, type SP } from "@/lib/list";
+import { ROLE_LABEL } from "@/lib/roles";
+import FilterBar from "@/components/admin/FilterBar";
+import { Badge, PageHeader, Pagination, Table } from "@/components/admin/ui";
 
-export const dynamic = "force-dynamic";
-
-export default async function AdminUsers() {
-  const rows = await db.select().from(users).orderBy(desc(users.createdAt));
+export default async function AdminUsers({ searchParams: sp }: { searchParams: SP }) {
+  await requireAdmin();
+  const { q, page, f } = listParams(sp, { role: Object.keys(ROLE_LABEL), status: ["ACTIVE", "LOCKED"], verified: ["yes", "no"] });
+  const s = like(q);
+  const where = and(
+    f.role ? eq(users.role, f.role as "USER") : undefined, f.status ? eq(users.status, f.status) : undefined,
+    f.verified === "yes" ? isNotNull(users.emailVerified) : f.verified === "no" ? isNull(users.emailVerified) : undefined,
+    q ? or(ilike(users.name, s), ilike(users.email, s), eq(users.id, q)) : undefined,
+  );
+  const [{ c }] = await db.select({ c: sql<number>`count(*)::int` }).from(users).where(where);
+  const pg = pager("/admin/users", sp, c, page);
+  // chỉ lấy cột cần hiển thị, không đọc mật khẩu băm
+  const rows = await db.select({ id: users.id, name: users.name, email: users.email, role: users.role, ev: users.emailVerified, status: users.status, at: users.createdAt, last: users.lastLoginAt,
+    lic: sql<number>`(select count(*)::int from licenses l where l.user_id = "users"."id")` }).from(users).where(where).orderBy(desc(users.createdAt), desc(users.id)).limit(PER).offset(pg.offset);
   return (
-    <div>
-      <h1 className="text-2xl font-extrabold mb-5">Người dùng ({rows.length})</h1>
-      <div className="bg-card border border-line rounded-2xl overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead><tr className="text-mut text-left border-b border-line">{["Người dùng","Email","Vai trò","Xác thực","Ngày tạo"].map(h=><th key={h} className="font-medium py-3 px-4">{h}</th>)}</tr></thead>
-          <tbody>{rows.map(u=>(
-            <tr key={u.id} className="border-b border-line/50">
-              <td className="py-3 px-4"><b>{u.name || "—"}</b></td>
-              <td className="py-3 px-4 text-mut">{u.email}</td>
-              <td className="py-3 px-4">{u.role === "ADMIN" ? <span className="text-sky font-semibold">Admin</span> : "User"}</td>
-              <td className="py-3 px-4">{u.emailVerified ? <span className="text-ok">✓</span> : <span className="text-mut">—</span>}</td>
-              <td className="py-3 px-4 text-mut">{dateVN(u.createdAt)}</td>
-            </tr>))}</tbody>
-        </table>
-      </div>
-    </div>
+    <>
+      <PageHeader title="Người dùng" count={c} />
+      <FilterBar placeholder="Tìm theo tên, email hoặc User ID" selects={[
+        { name: "role", label: "Vai trò", options: Object.entries(ROLE_LABEL) }, { name: "status", label: "Trạng thái", options: [["ACTIVE", "Hoạt động"], ["LOCKED", "Đang khoá"]] },
+        { name: "verified", label: "Xác thực email", options: [["yes", "Đã xác thực"], ["no", "Chưa xác thực"]] }]} />
+      <Table cols={["Người dùng", "Email", "Vai trò", "Xác thực email", "Trạng thái", { label: "License", right: true }, "Ngày đăng ký", "Đăng nhập gần nhất"]} empty="Không có người dùng nào khớp bộ lọc.">
+        {rows.map((u) => (
+          <tr key={u.id}>
+            <td className="font-semibold">{u.name || "—"}</td><td className="text-mut">{u.email}</td>
+            <td><Badge tone={u.role === "USER" ? "mut" : "info"}>{ROLE_LABEL[u.role]}</Badge></td>
+            <td className={u.ev ? "text-ok" : "text-mut"}>{u.ev ? "Đã xác thực" : "Chưa"}</td>
+            <td><Badge tone={u.status === "LOCKED" ? "bad" : "ok"}>{u.status === "LOCKED" ? "Đang khoá" : "Hoạt động"}</Badge></td>
+            <td className="text-right tabular-nums">{u.lic}</td><td className="text-mut whitespace-nowrap tabular-nums">{dateVN(u.at)}</td>
+            <td className="text-mut whitespace-nowrap tabular-nums">{u.last ? dateTimeVN(u.last) : "Chưa ghi nhận"}</td>
+          </tr>
+        ))}
+      </Table>
+      <Pagination {...pg} />
+    </>
   );
 }

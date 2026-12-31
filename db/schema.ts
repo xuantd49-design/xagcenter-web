@@ -3,10 +3,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { createId } from "./id";
 
-export const roleEnum = pgEnum("role", ["USER", "ADMIN"]);
+export const roleEnum = pgEnum("role", ["USER", "ADMIN", "SUPER_ADMIN"]);
 export const subStatusEnum = pgEnum("sub_status", ["PENDING", "ACTIVE", "EXPIRED", "CANCELLED"]);
 export const licenseStatusEnum = pgEnum("license_status", ["INACTIVE", "ACTIVE", "EXPIRED", "REVOKED"]);
-export const paymentStatusEnum = pgEnum("payment_status", ["PENDING", "APPROVED", "REJECTED"]);
+export const paymentStatusEnum = pgEnum("payment_status", ["PENDING", "APPROVED", "REJECTED", "AWAITING", "REFUNDED"]);
 
 export const users = pgTable("users", {
   id: text("id").primaryKey().$defaultFn(createId),
@@ -18,6 +18,9 @@ export const users = pgTable("users", {
   verifyToken: text("verify_token"),
   resetToken: text("reset_token"),
   resetExpires: timestamp("reset_expires", { withTimezone: true }),
+  status: text("status").notNull().default("ACTIVE"), // ACTIVE | LOCKED
+  lockReason: text("lock_reason"),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -74,6 +77,12 @@ export const payments = pgTable("payments", {
   note: text("note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
+  txnCode: text("txn_code"), // mã giao dịch ngân hàng
+  claimedAt: timestamp("claimed_at", { withTimezone: true }), // khách báo đã chuyển
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+  processedBy: text("processed_by").references(() => users.id, { onDelete: "set null" }),
+  licenseId: text("license_id").references(() => licenses.id, { onDelete: "set null" }),
+  grantedDays: integer("granted_days"),
 }, (t) => ({
   userIdx: index("pay_user_idx").on(t.userId),
   statusIdx: index("pay_status_idx").on(t.status),
@@ -126,4 +135,37 @@ export const brands = pgTable("brands", {
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
+  actorEmail: text("actor_email"),
+  action: text("action").notNull(),
+  targetType: text("target_type"),
+  targetId: text("target_id"),
+  targetLabel: text("target_label"),
+  ok: boolean("ok").notNull().default(true),
+  detail: text("detail"),
+  ip: text("ip"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const notifications = pgTable("notifications", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull().default("info"), // ok | bad | info
+  title: text("title").notNull(),
+  body: text("body"),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const deviceEvents = pgTable("device_events", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  licenseId: text("license_id").notNull().references(() => licenses.id, { onDelete: "cascade" }),
+  machineId: text("machine_id").notNull(),
+  event: text("event").notNull(), // BIND | UNBIND | MISMATCH
+  ip: text("ip"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

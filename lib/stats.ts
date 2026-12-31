@@ -1,16 +1,16 @@
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { users, downloads, visits, payments, licenses } from "@/db/schema";
 
-export async function getAdminStats() {
-  const n = async (q: Promise<{ c: number }[]>) => Number((await q)[0]?.c ?? 0);
-  const users_ = await n(db.select({ c: sql<number>`count(*)` }).from(users));
-  const downloads_ = await n(db.select({ c: sql<number>`count(*)` }).from(downloads));
-  const visits_ = await n(db.select({ c: sql<number>`count(*)` }).from(visits));
-  const pending_ = await n(db.select({ c: sql<number>`count(*)` }).from(payments).where(eq(payments.status, "PENDING")));
-  const activeLic_ = await n(db.select({ c: sql<number>`count(*)` }).from(licenses).where(eq(licenses.status, "ACTIVE")));
-  const revenue_ = Number(
-    (await db.select({ c: sql<number>`coalesce(sum(${payments.amount}),0)` }).from(payments).where(eq(payments.status, "APPROVED")))[0]?.c ?? 0
-  );
-  return { users: users_, downloads: downloads_, visits: visits_, pending: pending_, activeLicenses: activeLic_, revenue: revenue_ };
+export type AdminStats = { visits: number; downloads: number; users: number; revenue: number; licenses: number; active: number; expiring: number; waiting: number };
+
+/** Một câu truy vấn cho mọi chỉ số tổng quan. */
+export async function getAdminStats(): Promise<AdminStats> {
+  const [r] = await db.execute(sql`select
+    (select count(*) from visits)::int as visits, (select count(*) from downloads)::int as downloads, (select count(*) from users)::int as users,
+    (select coalesce(sum(amount),0) from payments where status='APPROVED')::float8 as revenue,
+    (select count(*) from licenses)::int as licenses,
+    (select count(*) from licenses where status='ACTIVE' and expires_at > now())::int as active,
+    (select count(*) from licenses where status='ACTIVE' and expires_at > now() and expires_at <= now() + interval '7 days')::int as expiring,
+    (select count(*) from payments where status in ('PENDING','AWAITING'))::int as waiting`);
+  return r as unknown as AdminStats;
 }

@@ -48,6 +48,8 @@ export default function AuthForm({
     const j = await res.json().catch(() => ({}));
     if (j.error === "email_taken") setErr("Email này đã được đăng ký.");
     else if (j.error === "bad_credentials") setErr("Email hoặc mật khẩu không đúng.");
+    else if (j.error === "locked") setErr("Tài khoản đang bị khoá. Liên hệ XAGCenter để được hỗ trợ.");
+    else if (j.error === "too_many") setErr("Nhập sai quá nhiều lần. Thử lại sau 15 phút.");
     else if (j.error === "invalid") setErr("Thông tin chưa hợp lệ, vui lòng kiểm tra lại.");
     else setErr("Có lỗi xảy ra, thử lại sau.");
   }
