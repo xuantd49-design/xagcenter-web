@@ -97,6 +97,6 @@ export const LIC: Record<string, { text: string; tone: Tone }> = {
 export const licState = (l: { status: string; expiresAt: Date | null }) => (l.status === "ACTIVE" && (!l.expiresAt || l.expiresAt < new Date()) ? "EXPIRED" : l.status);
 export const METHOD: Record<string, string> = { bank_transfer: "Chuyển khoản" };
 export const DEV: Record<string, { text: string; tone: Tone }> = {
-  BIND: { text: "Kích hoạt máy", tone: "ok" }, UNBIND: { text: "Gỡ máy", tone: "mut" }, MISMATCH: { text: "Bị từ chối, key đã đủ máy", tone: "bad" },
+  BIND: { text: "Kích hoạt máy", tone: "ok" }, UNBIND: { text: "Gỡ máy", tone: "mut" }, SELF_UNBIND: { text: "Khách tự gỡ máy", tone: "mut" }, MISMATCH: { text: "Bị từ chối, key đã đủ máy", tone: "bad" },
   TRIAL_DENIED: { text: "Bị từ chối, máy đã dùng thử ở tài khoản khác", tone: "bad" },
 };

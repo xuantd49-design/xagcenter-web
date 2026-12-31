@@ -10,6 +10,8 @@ import { releases } from "@/db/schema";
 import { isAdmin } from "@/lib/roles";
 import { dateVN, dateTimeVN } from "@/lib/format";
 import { notifications } from "@/db/schema";
+import MyDevices from "@/components/MyDevices";
+import { boundDevices, unbindQuota } from "@/lib/licensing";
 import CopyButton from "@/components/CopyButton";
 
 function StatusBadge({ ok, text }: { ok: boolean; text: string }) {
@@ -29,6 +31,7 @@ export default async function Dashboard() {
     ?? (await db.select().from(releases).where(eq(releases.withdrawn, false)).orderBy(desc(releases.createdAt)).limit(1))[0]
     ?? null;
 
+  const ids = acc.lics.map((l) => l.id), bound = await boundDevices(ids), quota = await unbindQuota(ids);
   const notes = await db.select().from(notifications).where(eq(notifications.userId, user.id)).orderBy(desc(notifications.createdAt)).limit(5);
   const planName = acc.plan?.nameVi ?? "—";
 
@@ -103,6 +106,7 @@ export default async function Dashboard() {
                       <div className="flex justify-between"><span className="text-mut">Máy đã gắn</span><span className="font-semibold">{acc.devices(l.id) ? `${acc.devices(l.id)}/${l.maxDevices} máy` : "Chưa gắn (gắn khi mở plugin)"}</span></div>
                       <div className="flex justify-between"><span className="text-mut">Hết hạn</span><span className="font-semibold">{dateVN(l.expiresAt)}</span></div>
                     </div>
+                    <div className="mt-3"><MyDevices licenseId={l.id} limit={quota.limit} left={quota.of(l.id).left} next={quota.of(l.id).next ? dateVN(quota.of(l.id).next) : null} frozen={l.status === "REVOKED" || l.status === "LOCKED"} machines={(bound.get(l.id) ?? []).map((m) => ({ id: m.machineId, name: m.name ?? `Máy ${m.machineId.slice(0, 8)}`, bound: m.boundAt ? dateVN(m.boundAt) : "từ trước", seen: m.lastCheck ? dateTimeVN(m.lastCheck) : "chưa ghi nhận" }))} /></div>
                   </div>); })}
                 <p className="text-mut text-xs mt-3">Nhập mã này vào plugin lần đầu để kích hoạt theo máy. <Link href="/huong-dan#kich-hoat" className="text-sky hover:underline whitespace-nowrap">Cách nhập mã</Link></p>
               </>

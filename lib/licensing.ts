@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 import { db } from "@/db";
 import { deviceEvents, licenseDevices, licenses, notifications, plans, subscriptions, users } from "@/db/schema";
 import { createLicenseKey } from "@/db/id";
 import { Stop, runAction } from "@/lib/action";
 import { audit, clientIp, type Actor } from "@/lib/audit";
+import { selfUnbindLimit } from "@/lib/features";
 import { dateVN } from "@/lib/format";
 
 const DAY = 864e5;
@@ -104,4 +105,31 @@ export async function boundDevices(ids: string[]) {
   const m = new Map<string, Bound[]>();
   if (ids.length) for (const d of await db.select().from(licenseDevices).where(inArray(licenseDevices.licenseId, ids)).orderBy(licenseDevices.boundAt)) m.set(d.licenseId, [...(m.get(d.licenseId) ?? []), d]);
   return m;
+}
+
+const WINDOW = 30 * DAY;
+/** Khách tự gỡ máy. Khoá dòng License nên bấm nhiều lần cùng lúc cũng không vượt số lần. Trả về câu lỗi, hoặc null nếu xong. */
+export async function selfUnbind(userId: string, licenseId: string, machineId: string): Promise<string | null> {
+  const limit = selfUnbindLimit();
+  if (!limit) return "Chức năng tự gỡ máy đang tắt. Nhắn nhóm Zalo để được hỗ trợ.";
+  return db.transaction(async (tx) => {
+    const l = (await tx.select().from(licenses).where(and(eq(licenses.id, licenseId), eq(licenses.userId, userId))).for("update"))[0];
+    if (!l) return "Không tìm thấy mã bản quyền này trong tài khoản của bạn.";
+    if (l.status === "REVOKED" || l.status === "LOCKED") return "Mã này đang bị khoá hoặc đã thu hồi nên không tự gỡ máy được.";
+    const on = await tx.select().from(licenseDevices).where(eq(licenseDevices.licenseId, l.id));
+    if (!on.some((d) => d.machineId === machineId)) return "Máy này không còn gắn với mã. Tải lại trang để xem danh sách mới.";
+    const used = await tx.select({ id: deviceEvents.id }).from(deviceEvents).where(and(eq(deviceEvents.licenseId, l.id), eq(deviceEvents.event, "SELF_UNBIND"), gt(deviceEvents.createdAt, new Date(Date.now() - WINDOW))));
+    if (used.length >= limit) return `Mỗi mã chỉ tự gỡ được ${limit} lần trong 30 ngày. Nhắn nhóm Zalo nếu cần gấp.`;
+    await tx.delete(licenseDevices).where(and(eq(licenseDevices.licenseId, l.id), eq(licenseDevices.machineId, machineId)));
+    await tx.update(licenses).set({ machineId: on.find((d) => d.machineId !== machineId)?.machineId ?? null }).where(eq(licenses.id, l.id));
+    await tx.insert(deviceEvents).values({ licenseId: l.id, machineId, event: "SELF_UNBIND", ip: clientIp() });
+    return null;
+  });
+}
+
+/** Số lần tự gỡ còn lại của từng License, và ngày được gỡ tiếp nếu đã hết. */
+export async function unbindQuota(ids: string[]) {
+  const limit = selfUnbindLimit(), m = new Map<string, Date[]>();
+  if (ids.length) for (const e of await db.select({ l: deviceEvents.licenseId, at: deviceEvents.createdAt }).from(deviceEvents).where(and(inArray(deviceEvents.licenseId, ids), eq(deviceEvents.event, "SELF_UNBIND"), gt(deviceEvents.createdAt, new Date(Date.now() - WINDOW)))).orderBy(desc(deviceEvents.createdAt))) m.set(e.l, [...(m.get(e.l) ?? []), e.at]);
+  return { limit, of: (id: string) => { const u = m.get(id) ?? [], left = Math.max(0, limit - u.length); return { left, next: left || !limit ? null : new Date(u[limit - 1].getTime() + WINDOW) }; } };
 }

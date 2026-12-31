@@ -174,7 +174,7 @@ export const deviceEvents = pgTable("device_events", {
   id: text("id").primaryKey().$defaultFn(createId),
   licenseId: text("license_id").notNull().references(() => licenses.id, { onDelete: "cascade" }),
   machineId: text("machine_id").notNull(),
-  event: text("event").notNull(), // BIND | UNBIND | MISMATCH
+  event: text("event").notNull(), // BIND | UNBIND | SELF_UNBIND | MISMATCH | TRIAL_DENIED
   ip: text("ip"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -184,6 +184,7 @@ export const licenseDevices = pgTable("license_devices", {
   licenseId: text("license_id").notNull().references(() => licenses.id, { onDelete: "cascade" }),
   machineId: text("machine_id").notNull(),
   boundAt: timestamp("bound_at", { withTimezone: true }),
+  name: text("name"), // tên máy tính do plugin gửi
   lastCheck: timestamp("last_check", { withTimezone: true }),
 }, (t) => ({ pk: primaryKey({ columns: [t.licenseId, t.machineId] }) }));
 

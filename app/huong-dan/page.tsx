@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Brand } from "@/components/Logo";
 import ZaloGroup from "@/components/ZaloGroup";
 import { getCurrentUser } from "@/lib/auth";
-import { featureMode } from "@/lib/features";
+import { featureMode, selfUnbindLimit } from "@/lib/features";
 import { isAdmin } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Hướng dẫn sử dụng — XAGCenter", description: "Cách cài plugin XAGCenter, kích hoạt mã, chèn cửa vào bản vẽ và xử lý lỗi hay gặp." };
@@ -30,7 +30,7 @@ const MARKS: [x: number, y: number, name: string, text: ReactNode][] = [
 ];
 
 export default async function Guide() {
-  const user = await getCurrentUser(), mode = featureMode(), adm = !!user && isAdmin(user), more = mode !== "admin" || adm;
+  const user = await getCurrentUser(), mode = featureMode(), limit = selfUnbindLimit(), adm = !!user && isAdmin(user), more = mode !== "admin" || adm;
   const toc: [string, string][] = [["cai-dat", "Cài đặt"], ["kich-hoat", "Kích hoạt mã"], ["chen-cua", "Chèn cửa"], ["khung", "Khung tên của bạn"], ["dim", "Vẽ lại kích thước"], ...(more ? [["ho-so", "Đánh số, danh mục, PDF"] as [string, string]] : []), ["lenh", "Các lệnh"], ["cap-nhat", "Cập nhật, đổi máy, gỡ cài"], ["loi", "Lỗi hay gặp"]];
   const cmds: [string, string][] = [["XAG", "Mở bảng XAGCenter"], ["XAGKEY", "Nhập hoặc kiểm tra mã bản quyền"], ["XAGLOMO", "Lấy kích thước lỗ mở"], ["XAGDIM", "Vẽ lại kích thước cho cửa đã chọn"], ["XAGKHUNG", "Khai báo khung tên của bạn"],
     ...(more ? [["XAGSO", "Đánh lại số bản vẽ"], ["XAGDANHMUC", "Lập danh mục bản vẽ"], ["XAGBANG", "Vẽ bảng thống kê cửa"], ["XAGRAI", "Rải vít theo mẫu đã chọn ở thẻ Rải vít"]] as [string, string][] : [])];
@@ -42,7 +42,7 @@ export default async function Guide() {
     ["Lỡ đóng mất bảng XAGCenter", <>Gõ <Cmd>XAG</Cmd> để mở lại.</>],
     ["Bảng mở lên nhưng không có mẫu cửa nào", <>Thư viện chưa tải đủ. Tắt AutoCAD và chạy lại bộ cài.</>],
     ["“Không kết nối được máy chủ bản quyền”", <>Máy đang mất mạng hoặc bị tường lửa chặn. Có mạng lại thì gõ <Cmd>XAGKEY</Cmd> và bấm <B>Kích hoạt</B>. Máy đã kích hoạt trước đó dùng được 7 ngày không cần mạng.</>],
-    ["“Mã này đã dùng đủ số máy cho phép”", <>Mã đang gắn với máy khác. Nhắn nhóm Zalo kèm mã để được gỡ máy cũ.</>],
+    ["“Mã này đã dùng đủ số máy cho phép”", <>Mã đang gắn với máy khác. Vào trang <A href="/dashboard">Tài khoản</A>, bấm <B>Gỡ máy</B> ở máy cũ rồi kích hoạt lại.</>],
     ["“Máy này đã dùng thử ở một tài khoản khác”", <>Mỗi máy được dùng thử một lần. <A href="/pricing">Mua gói</A> để dùng tiếp.</>],
     ["“Đã hết hạn sử dụng”", <><A href="/pricing">Gia hạn</A> trên web. Mã giữ nguyên, sau khi đơn được xác nhận thì gõ <Cmd>XAGKEY</Cmd> và bấm <B>Kích hoạt</B>.</>],
     ["“Cần nhập: mã cửa, mô tả, tỷ lệ”", <>Ba ô này bắt buộc. Với mã cửa và mô tả, để trống rồi nhấn Enter để lấy gợi ý.</>],
@@ -80,7 +80,7 @@ export default async function Guide() {
               <li>Dán vào hộp hiện ra trong AutoCAD. Không thấy hộp thì gõ <Cmd>XAGKEY</Cmd>.</li>
               <li>Bấm <B>Kích hoạt</B>. Dòng chữ xanh báo số ngày còn lại là xong.</li>
             </Steps>
-            <p>Mã gắn với máy ở lần kích hoạt đầu. Sau đó plugin kiểm tra lại mỗi khi mở AutoCAD, mất mạng vẫn dùng tiếp được 7 ngày.</p>
+            <p>Mã gắn với máy ở lần kích hoạt đầu. Sau đó plugin kiểm tra lại mỗi khi mở AutoCAD, mất mạng vẫn dùng tiếp được 7 ngày. Mỗi lần kiểm tra, plugin gửi mã bản quyền, mã máy và tên máy tính lên web để quản lý số máy, không gửi bản vẽ.</p>
           </Part>
 
           <section id="chen-cua" className="scroll-mt-24 space-y-5 text-mut leading-relaxed">
@@ -136,7 +136,7 @@ export default async function Guide() {
 
           <Part id="cap-nhat" title="Cập nhật, đổi máy, gỡ cài">
             <p><B>Cập nhật:</B> từ bản 1.5.2, bảng XAGCenter tự báo khi có bản mới. Bấm <B>Tải về</B>, tắt AutoCAD rồi chạy file cài. Không phải gỡ bản cũ, không phải nhập lại mã.</p>
-            <p><B>Đổi máy:</B> nhắn nhóm Zalo kèm mã bản quyền để được gỡ máy cũ, sau đó cài và nhập lại mã đó trên máy mới.</p>
+            <p><B>Đổi máy:</B> vào trang <A href="/dashboard">Tài khoản</A>, mục Mã bản quyền, bấm <B>Gỡ máy</B> ở máy cũ. Sau đó cài plugin và nhập lại mã trên máy mới, rồi mới mở AutoCAD trên máy cũ nếu còn dùng.{limit > 0 && ` Mỗi mã tự gỡ được ${limit} lần trong 30 ngày, hết lượt thì nhắn nhóm Zalo.`}</p>
             <p><B>Gỡ cài:</B> tắt AutoCAD, vào Settings của Windows, mục Apps, chọn XAGCenter và bấm Uninstall. Bản vẽ và mã bản quyền được giữ lại.</p>
           </Part>
 

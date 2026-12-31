@@ -18,7 +18,7 @@ export default async function Devices({ searchParams: sp }: { searchParams: SP }
       <Table pin cols={["Machine ID", "Trạng thái", "Khách hàng", "License", "Ngày kích hoạt", "Kiểm tra gần nhất", { label: "Số tài khoản", right: true }, "Thao tác"]} empty={q || f.state || f.shared ? "Không có máy nào khớp bộ lọc." : "Chưa có máy nào kích hoạt."}>
         {rows.map((d) => { const s = DEVICE_STATE[d.state]; return (
           <tr key={d.machine_id + d.license_id}>
-            <td><Link href={`/admin/devices/${encodeURIComponent(d.machine_id)}`} title={d.machine_id} className="font-mono text-xs text-sky hover:underline block max-w-[190px] truncate">{d.machine_id}</Link></td>
+            <td><Link href={`/admin/devices/${encodeURIComponent(d.machine_id)}`} title={d.machine_id} className="font-mono text-xs text-sky hover:underline block max-w-[190px] truncate">{d.machine_id}</Link>{d.machine_name && <div className="text-xs mt-0.5">{d.machine_name}</div>}</td>
             <td><Badge tone={s.tone}>{s.text}</Badge></td>
             <td><Link href={`/admin/users/${d.user_id}`} className="font-semibold hover:text-sky">{d.name || "—"}</Link><div className="text-mut text-xs">{d.email}</div></td>
             <td><Link href={`/admin/licenses/${d.license_id}`} className="font-mono text-xs text-sky hover:underline whitespace-nowrap">{d.key}</Link></td>

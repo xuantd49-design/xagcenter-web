@@ -11,19 +11,20 @@ import { hasFullFeatures } from "@/lib/subscription";
 const MSG: Record<string, string> = {
   not_found: "Mã bản quyền không đúng.", revoked: "Mã bản quyền đã bị thu hồi.", locked: "License đang tạm khoá. Liên hệ XAGCenter để được hỗ trợ.",
   account_locked: "Tài khoản đang bị khoá. Liên hệ XAGCenter để được hỗ trợ.", expired: "Đã hết hạn sử dụng. Gia hạn tại xagcenter-web.vercel.app",
-  machine_mismatch: "Mã này đã dùng đủ số máy cho phép.", trial_used: "Máy này đã dùng thử ở một tài khoản khác. Hãy mua gói để dùng tiếp.",
+  machine_mismatch: "Mã này đã dùng đủ số máy cho phép. Gỡ máy cũ ở trang Tài khoản trên web.", trial_used: "Máy này đã dùng thử ở một tài khoản khác. Hãy mua gói để dùng tiếp.",
 };
 const no = (reason: string, extra: object = {}, status = 200) => NextResponse.json({ valid: false, reason, message: MSG[reason], ...extra }, { status });
 
 /**
  * Plugin calls this at launch.
- * Body: { key: string, machineId: string }
+ * Body: { key: string, machineId: string, machineName?: string }
  * Returns: { valid: boolean, full?, reason?, message?, expiresAt?, name? }  (full = mọi chức năng; false = chỉ nhóm thư viện cửa)
  */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const key: string = (body?.key ?? "").toString().trim().toUpperCase();
   const machine: string = (body?.machineId ?? "").toString().trim().slice(0, 120);
+  const name = (body?.machineName ?? "").toString().trim().slice(0, 60) || null;
   if (!key) return no("missing_key", {}, 400);
 
   const lic = (await db.select().from(licenses).where(eq(licenses.key, key)).limit(1))[0];
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
       const [cur] = await tx.select({ max: licenses.maxDevices, first: licenses.machineId, plan: plans.code }).from(licenses).leftJoin(plans, eq(plans.id, licenses.planId)).where(eq(licenses.id, lic.id)).for("update", { of: licenses });
       const on = await tx.select().from(licenseDevices).where(eq(licenseDevices.licenseId, lic.id));
       if (on.some((d) => d.machineId === machine)) {
-        await tx.update(licenseDevices).set({ lastCheck: now }).where(and(eq(licenseDevices.licenseId, lic.id), eq(licenseDevices.machineId, machine)));
+        await tx.update(licenseDevices).set({ lastCheck: now, ...(name ? { name } : {}) }).where(and(eq(licenseDevices.licenseId, lic.id), eq(licenseDevices.machineId, machine)));
         return null;
       }
       if (on.length >= cur.max) return ["MISMATCH", "machine_mismatch"] as const;
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
           exists (select 1 from device_events e where e.license_id = l.id and e.machine_id = ${machine} and e.event = 'BIND')) limit 1`);
         if (other.length) return ["TRIAL_DENIED", "trial_used"] as const;
       }
-      await tx.insert(licenseDevices).values({ licenseId: lic.id, machineId: machine, boundAt: now, lastCheck: now });
+      await tx.insert(licenseDevices).values({ licenseId: lic.id, machineId: machine, name, boundAt: now, lastCheck: now });
       if (!cur.first) await tx.update(licenses).set({ machineId: machine }).where(eq(licenses.id, lic.id));
       await tx.insert(deviceEvents).values({ licenseId: lic.id, machineId: machine, event: "BIND", ip: clientIp() });
       return null;
