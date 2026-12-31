@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://xagcenter-web.vercel.app"),
   title: "XAGCenter — Plugin AutoCAD nhôm kính",
   description:
-    "Plugin AutoCAD dựng shop drawing nhôm kính: thư viện cửa, tự scale khung, đánh số & danh mục, xuất PDF chuẩn in.",
+    "Plugin AutoCAD dựng shop drawing nhôm kính: thư viện cửa Xingfa, tự đặt cửa vào khung, tự chọn tỷ lệ và ghi kích thước.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { auditLogs, users } from "@/db/schema";
 import { verifyPassword, createSession } from "@/lib/auth";
 import { audit, clientIp } from "@/lib/audit";
+import { beginLogin } from "@/lib/throttle";
 import { isAdmin } from "@/lib/roles";
 import { loginSchema } from "@/lib/validation";
 
@@ -13,6 +14,10 @@ export async function POST(req: Request) {
   if (!parsed.success)
     return NextResponse.json({ error: "invalid", issues: parsed.error.flatten() }, { status: 400 });
   const { email, password } = parsed.data;
+
+  // ghi lượt thử trước rồi mới so mật khẩu, nên gửi dồn nhiều yêu cầu cùng lúc cũng không lách được giới hạn
+  const attempt = await beginLogin(email);
+  if (!attempt) return NextResponse.json({ error: "too_many" }, { status: 429 });
 
   const u = (await db.select().from(users).where(eq(users.email, email)).limit(1))[0];
   const adm = !!u && isAdmin(u);
@@ -28,6 +33,7 @@ export async function POST(req: Request) {
     if (adm) await audit(null, "admin.login", { type: "user", id: u.id, label: u.email, email: u.email, ok: false, detail: "Sai mật khẩu" });
     return NextResponse.json({ error: "bad_credentials" }, { status: 401 });
   }
+  await attempt.clear();
   if (u.status === "LOCKED") {
     if (adm) await audit(null, "admin.login", { type: "user", id: u.id, label: u.email, email: u.email, ok: false, detail: "Tài khoản đang khoá" });
     return NextResponse.json({ error: "locked" }, { status: 403 });

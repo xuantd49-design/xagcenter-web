@@ -1,12 +1,13 @@
 import ZaloGroup from "@/components/ZaloGroup";
 import Logo, { Brand } from "@/components/Logo";
 import Link from "next/link";
+import { featureMode } from "@/lib/features";
 import { getLocale, t } from "@/lib/i18n";
 import LanguageToggle from "@/components/LanguageToggle";
 
 export default function Home() {
   const locale = getLocale();
-  const d = t(locale);
+  const d = t(locale), locked = featureMode() === "admin"; // hai mục cuối đang khoá với khách thì ghi rõ
 
   return (
     <main>
@@ -62,7 +63,7 @@ export default function Home() {
           {d.features.items.map((f: string[], i: number) => (
             <div key={i} className="bg-card border border-line rounded-2xl p-6 hover:border-sky/40 transition">
               <div className="w-11 h-11 rounded-xl bg-sky/10 text-sky grid place-items-center mb-4 font-black">{i + 1}</div>
-              <h3 className="font-bold text-lg mb-2">{f[0]}</h3>
+              <h3 className="font-bold text-lg mb-2 flex flex-wrap items-center gap-2">{f[0]}{locked && i >= 2 && <span className="text-xs font-semibold text-warn bg-warn/10 rounded-md px-2 py-1">{d.features.soon}</span>}</h3>
               <p className="text-mut text-sm leading-relaxed">{f[1]}</p>
             </div>
           ))}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, eq, gt, isNull, lte, or } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, lte, or } from "drizzle-orm";
 import { db } from "@/db";
-import { licenses, plans, users } from "@/db/schema";
+import { licenses, loginAttempts, plans, users } from "@/db/schema";
 import { dateVN } from "@/lib/format";
 import { flushMail, mailReady, queueMail } from "@/lib/mail";
 
@@ -13,6 +13,7 @@ const DAY = 864e5;
 export async function GET(req: Request) {
   const s = process.env.CRON_SECRET;
   if (s && req.headers.get("authorization") !== `Bearer ${s}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  await db.delete(loginAttempts).where(lt(loginAttempts.createdAt, new Date(Date.now() - DAY)));
   if (!mailReady()) return NextResponse.json({ ok: true, mail: false });
   const now = Date.now();
   const rows = await db.select({ l: licenses, email: users.email, name: users.name, plan: plans.nameVi, code: plans.code }).from(licenses).innerJoin(users, eq(users.id, licenses.userId)).leftJoin(plans, eq(plans.id, licenses.planId))

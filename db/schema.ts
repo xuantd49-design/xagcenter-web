@@ -220,3 +220,11 @@ export const bankTransactions = pgTable("bank_transactions", {
   paymentId: text("payment_id").references(() => payments.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Lượt thử đăng nhập trong thời gian ngắn, để chặn dò mật khẩu. Tự xoá khi đăng nhập đúng và sau một ngày. */
+export const loginAttempts = pgTable("login_attempts", {
+  id: text("id").primaryKey().$defaultFn(createId),
+  email: text("email").notNull(),
+  ip: text("ip").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
