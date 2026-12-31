@@ -11,7 +11,7 @@ export function getLocale(): Locale {
 
 export const dict = {
   vi: {
-    nav: { features: "Tính năng", pricing: "Bảng giá", catalog: "Catalogue", contact: "Liên hệ", login: "Đăng nhập", register: "Đăng ký", dashboard: "Tài khoản", admin: "Quản trị", logout: "Đăng xuất" },
+    nav: { features: "Tính năng", pricing: "Bảng giá", catalog: "Catalogue", guide: "Hướng dẫn", contact: "Liên hệ", login: "Đăng nhập", register: "Đăng ký", dashboard: "Tài khoản", admin: "Quản trị", logout: "Đăng xuất" },
     hero: {
       badge: "Plugin AutoCAD · Nhôm kính Xingfa hệ 55",
       h1a: "Dựng shop drawing", h1b: "nhôm kính nhanh gấp 10 lần",
@@ -32,7 +32,7 @@ export const dict = {
     foot: { by: "Phát triển bởi XUANTONG · 0348 510 597" },
   },
   en: {
-    nav: { features: "Features", pricing: "Pricing", catalog: "Catalogue", contact: "Contact", login: "Log in", register: "Sign up", dashboard: "Account", admin: "Admin", logout: "Log out" },
+    nav: { features: "Features", pricing: "Pricing", catalog: "Catalogue", guide: "Guide", contact: "Contact", login: "Log in", register: "Sign up", dashboard: "Account", admin: "Admin", logout: "Log out" },
     hero: {
       badge: "AutoCAD plugin · Aluminium-glass, Xingfa 55",
       h1a: "Build aluminium-glass", h1b: "shop drawings 10× faster",

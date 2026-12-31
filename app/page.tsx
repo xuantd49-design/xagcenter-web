@@ -16,16 +16,17 @@ export default function Home() {
           <Link href="/" className="flex items-center gap-2.5 font-extrabold text-lg tracking-tight">
             <Brand className="h-5 text-xl" />
           </Link>
-          <div className="hidden md:flex items-center gap-7 text-sm text-mut">
+          <div className="hidden lg:flex items-center gap-7 text-sm text-mut whitespace-nowrap">
             <a href="#features" className="hover:text-white transition">{d.nav.features}</a>
             <Link href="/pricing" className="hover:text-white transition">{d.nav.pricing}</Link>
             <Link href="/catalogue" className="hover:text-white transition">{d.nav.catalog}</Link>
+            <Link href="/huong-dan" className="hover:text-white transition">{d.nav.guide}</Link>
             <a href="#support" className="hover:text-white transition">{d.nav.contact}</a>
           </div>
           <div className="flex items-center gap-2">
             <LanguageToggle locale={locale} />
-            <Link href="/login" className="hidden sm:inline-block text-sm font-semibold text-mut hover:text-white px-3 py-2 transition">{d.nav.login}</Link>
-            <Link href="/register" className="text-sm font-semibold bg-sky hover:bg-sky2 text-ink px-4 py-2 rounded-lg transition">{d.nav.register}</Link>
+            <Link href="/login" className="hidden sm:inline-block whitespace-nowrap text-sm font-semibold text-mut hover:text-white px-3 py-2 transition">{d.nav.login}</Link>
+            <Link href="/register" className="whitespace-nowrap text-sm font-semibold bg-sky hover:bg-sky2 text-ink px-4 py-2 rounded-lg transition">{d.nav.register}</Link>
           </div>
         </nav>
       </header>
@@ -91,7 +92,7 @@ export default function Home() {
           <div className="flex items-center gap-2.5 font-extrabold text-white">
             <Brand className="h-5 text-xl" />
           </div>
-          <div className="text-center">{d.foot.by} · <a href="#support" className="text-sky hover:underline whitespace-nowrap">{d.zalo.title}</a></div>
+          <div className="text-center">{d.foot.by} · <Link href="/huong-dan" className="text-sky hover:underline whitespace-nowrap">{d.nav.guide}</Link> · <a href="#support" className="text-sky hover:underline whitespace-nowrap">{d.zalo.title}</a></div>
           <div>© {new Date().getFullYear()} XAGCenter</div>
         </div>
       </footer>

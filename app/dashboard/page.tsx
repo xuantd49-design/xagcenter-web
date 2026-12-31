@@ -104,7 +104,7 @@ export default async function Dashboard() {
                       <div className="flex justify-between"><span className="text-mut">Hết hạn</span><span className="font-semibold">{dateVN(l.expiresAt)}</span></div>
                     </div>
                   </div>); })}
-                <p className="text-mut text-xs mt-3">Nhập mã này vào plugin lần đầu để kích hoạt theo máy.</p>
+                <p className="text-mut text-xs mt-3">Nhập mã này vào plugin lần đầu để kích hoạt theo máy. <Link href="/huong-dan#kich-hoat" className="text-sky hover:underline whitespace-nowrap">Cách nhập mã</Link></p>
               </>
             ) : (
               <p className="text-mut text-sm">Chưa có mã bản quyền.</p>
@@ -129,7 +129,8 @@ export default async function Dashboard() {
               </a>
             )}
           </div>
-          <p className="text-mut text-xs mt-4">Cần AutoCAD 2021 đến 2024 bản đầy đủ, không chạy trên AutoCAD LT. Khi cài cần có mạng để tải thư viện cửa (khoảng 30 MB). Nếu Windows hiện cảnh báo SmartScreen, bấm “Thông tin thêm” rồi “Vẫn chạy”.</p>
+          <p className="text-sm mt-4"><Link href="/huong-dan" className="text-sky hover:underline">Xem hướng dẫn cài và sử dụng</Link></p>
+          <p className="text-mut text-xs mt-3">Cần AutoCAD 2021 đến 2024 bản đầy đủ, không chạy trên AutoCAD LT. Khi cài cần có mạng để tải thư viện cửa (khoảng 30 MB). Nếu Windows hiện cảnh báo SmartScreen, bấm “Thông tin thêm” rồi “Vẫn chạy”.</p>
         </section>
 
         <section className="bg-card border border-line rounded-2xl p-6 mt-5"><ZaloGroup /></section>
